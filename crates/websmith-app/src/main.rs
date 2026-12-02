@@ -109,19 +109,19 @@ fn control_content<'a>(
     }
 }
 
-fn file_icon(name: &str) -> Element<'static, Message> {
+fn file_icon<'a>(name: &str) -> Element<'a, Message> {
     formats::for_filename(name).map_or_else(
         || icons::format("txt", MUTED, 16),
         |format| icons::format(format.extension, format.color, 16),
     )
 }
 
-fn file_control(
+fn file_control<'a>(
     name: &str,
     directory: bool,
     active: bool,
     message: Message,
-) -> button::Button<'static, Message> {
+) -> button::Button<'a, Message> {
     let icon = if directory {
         icons::navigation("folder", 16)
     } else {
