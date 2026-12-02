@@ -1,7 +1,12 @@
 //! Native workspace command inventory.
 
+pub mod formats;
+
 pub const MENUS: &[(&str, &[&str])] = &[
-    ("File", &["New", "Open", "Save", "Save As", "Exit"]),
+    (
+        "File",
+        &["Home", "New", "Open", "Save", "Save As", "Close", "Exit"],
+    ),
     (
         "Edit",
         &["Undo", "Redo", "Cut", "Copy", "Paste", "Preferences"],
@@ -11,7 +16,7 @@ pub const MENUS: &[(&str, &[&str])] = &[
     ("Format", &["Paragraph", "Bold", "Italic", "Lists"]),
     ("Tools", &["Validate HTML", "Validate CSS"]),
     ("Table", &["Insert Table", "Merge Cells", "Split Cells"]),
-    ("Site", &["New Site", "Manage Sites"]),
+    ("Site", &["New Site", "Open Site", "Manage Sites"]),
     ("Data View", &["Data Sources"]),
     ("Panels", &["Folder List", "Toolbox", "CSS Properties"]),
     ("Window", &["New Window", "Reset Workspace"]),

@@ -1,6 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use iced::widget::{Space, button, column, container, row, text, text_editor};
+use iced::widget::{Space, button, column, container, row, scrollable, text, text_editor};
+use std::path::{Path, PathBuf};
+use websmith_core::local::{self, Entry};
+use websmith_ui::formats::{self, FORMATS};
+
+mod home;
+mod storage;
 use iced::{Background, Border, Color, Element, Font, Length, Theme};
 
 fn main() -> iced::Result {
@@ -92,10 +98,20 @@ fn horizontal_line<'a>() -> Element<'a, Message> {
 struct Document {
     title: String,
     content: text_editor::Content,
+    path: Option<PathBuf>,
+    original: String,
+    initial_editor: String,
 }
 
 struct Workspace {
     documents: Vec<Document>,
+    home: bool,
+    all_formats: bool,
+    query: String,
+    project: Option<PathBuf>,
+    folder: Option<PathBuf>,
+    entries: Vec<Entry>,
+    recent: Vec<PathBuf>,
     active: usize,
     menu: Option<usize>,
     css: bool,
@@ -108,12 +124,14 @@ struct Workspace {
 impl Default for Workspace {
     fn default() -> Self {
         Self {
-            documents: vec![Document {
-                title: "Untitled-1.html".into(),
-                content: text_editor::Content::with_text(
-                    "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Untitled</title>\n</head>\n<body>\n\n</body>\n</html>\n",
-                ),
-            }],
+            documents: Vec::new(),
+            home: true,
+            all_formats: false,
+            query: String::new(),
+            project: None,
+            folder: None,
+            entries: Vec::new(),
+            recent: storage::load_recent(),
             active: 0,
             menu: None,
             css: false,
@@ -129,6 +147,19 @@ impl Default for Workspace {
 enum Message {
     Menu(usize),
     New,
+    Home,
+    Search(String),
+    Create(usize),
+    Open,
+    Save(bool),
+    OpenProject,
+    NewProject(bool),
+    Recent(PathBuf),
+    Browse(PathBuf),
+    OpenPath(PathBuf),
+    Parent,
+    Resume,
+    Close,
     Select(usize),
     Edit(text_editor::Action),
     Properties(bool),
@@ -141,6 +172,13 @@ enum Message {
 fn action(command: &str) -> Option<Message> {
     match command {
         "New" => Some(Message::New),
+        "Home" => Some(Message::Home),
+        "Open" => Some(Message::Open),
+        "Save" => Some(Message::Save(false)),
+        "Save As" => Some(Message::Save(true)),
+        "Close" => Some(Message::Close),
+        "New Site" => Some(Message::NewProject(true)),
+        "Open Site" => Some(Message::OpenProject),
         "Folder List" => Some(Message::ToggleLeft),
         "Toolbox" => Some(Message::ToggleRight),
         "About Websmith" => Some(Message::About),
@@ -162,14 +200,61 @@ impl Workspace {
         match message {
             Message::Menu(_) => {}
             Message::New => {
-                self.documents.push(Document {
-                    title: format!("Untitled-{}.html", self.documents.len() + 1),
-                    content: text_editor::Content::new(),
-                });
-                self.active = self.documents.len() - 1;
-                self.status = "New document".into();
+                self.home = true;
+                self.all_formats = true;
+                self.query.clear();
             }
-            Message::Select(i) => self.active = i,
+            Message::Home => {
+                self.home = true;
+                self.all_formats = false;
+                self.query.clear();
+            }
+            Message::Search(query) => self.query = query,
+            Message::Create(index) => self.create(index),
+            Message::Open => {
+                if let Some(path) = self.dialog().pick_file() {
+                    self.open(path);
+                }
+            }
+            Message::Save(as_new) => self.save(as_new),
+            Message::OpenProject => {
+                if let Some(path) = self.dialog().pick_folder() {
+                    self.set_project(path);
+                }
+            }
+            Message::NewProject(static_site) => {
+                if let Some(path) = self.dialog().pick_folder() {
+                    if static_site {
+                        match local::create_static_site(&path) {
+                            Ok(()) => {
+                                self.set_project(path.clone());
+                                self.open(path.join("index.html"));
+                            }
+                            Err(error) => self.status = error.to_string(),
+                        }
+                    } else {
+                        self.set_project(path);
+                    }
+                }
+            }
+            Message::Recent(path) => self.set_project(path),
+            Message::Browse(path) => self.browse(path),
+            Message::OpenPath(path) => self.open(path),
+            Message::Parent => {
+                if let Some(folder) = &self.folder {
+                    if self.project.as_ref() != Some(folder) {
+                        if let Some(parent) = folder.parent() {
+                            self.browse(parent.to_path_buf());
+                        }
+                    }
+                }
+            }
+            Message::Resume => self.home = false,
+            Message::Close => self.close(),
+            Message::Select(i) => {
+                self.active = i;
+                self.home = false;
+            }
             Message::Edit(action) => self.documents[self.active].content.perform(action),
             Message::Properties(css) => self.css = css,
             Message::Styles(styles) => self.styles = styles,
@@ -180,6 +265,9 @@ impl Workspace {
     }
 
     fn view(&self) -> Element<'_, Message> {
+        if self.home || self.documents.is_empty() {
+            return self.home_view();
+        }
         let mut menus = row![].spacing(1);
         for (i, (name, _)) in websmith_ui::MENUS.iter().enumerate() {
             let item = control(*name, self.menu == Some(i), Some(Message::Menu(i)));
@@ -191,16 +279,17 @@ impl Workspace {
             .style(|_| surface(CHROME));
 
         let toolbar = row![
+            control("Home", false, Some(Message::Home)),
             control("+ New", false, Some(Message::New)),
-            control("Open", false, None),
-            control("Save", false, None),
-            text("│").color(rgb(MUTED)),
+            control("Open", false, Some(Message::Open)),
+            control("Save", false, Some(Message::Save(false))),
+            text("|").color(rgb(MUTED)),
             control("Undo", false, None),
             control("Redo", false, None),
-            text("│").color(rgb(MUTED)),
-            control("Paragraph ▾", false, None),
-            control("Font ▾", false, None),
-            control("Size ▾", false, None),
+            text("|").color(rgb(MUTED)),
+            control("Paragraph", false, None),
+            control("Font", false, None),
+            control("Size", false, None),
             control("B", false, None),
             control("I", false, None),
             control("U", false, None),
@@ -218,11 +307,13 @@ impl Workspace {
             .width(Length::Fill)
             .style(|_| surface(PANEL));
 
-        let mut files = column![header("Folder List"), hint("Open documents")].spacing(3);
+        let mut files = column![header("Folder List")].spacing(3);
+        files = files.push(self.project_browser());
+        files = files.push(hint("Open documents"));
         let mut tabs = row![].spacing(2);
         for (i, doc) in self.documents.iter().enumerate() {
             let active = self.active == i;
-            let label = format!("<>  {}", doc.title);
+            let label = format!("{}  {}", doc.badge(), doc.title);
             let item = control(label, active, Some(Message::Select(i)));
             files = files.push(item.width(Length::Fill));
             tabs = tabs.push(control(
@@ -232,7 +323,7 @@ impl Workspace {
             ));
         }
         let left = container(column![
-            container(files).height(Length::Fill),
+            scrollable(files).height(Length::Fill),
             horizontal_line(),
             row![
                 control(
@@ -250,19 +341,21 @@ impl Workspace {
         .height(Length::Fill)
         .style(|_| surface(PANEL));
 
-        let editor = text_editor(&self.documents[self.active].content)
+        let document = &self.documents[self.active];
+        let editor = text_editor(&document.content)
             .font(Font::MONOSPACE)
             .size(14)
             .padding(12)
             .height(Length::Fill)
-            .highlight("html", iced::highlighter::Theme::Base16Ocean)
+            .highlight(document.syntax(), iced::highlighter::Theme::Base16Ocean)
             .on_action(Message::Edit);
         let modes = row![
             control("Design", false, None),
             control("Split", false, None),
             control("Code", true, None),
             Space::with_width(Length::Fill),
-            text("HTML").size(12).color(rgb(MUTED))
+            text(document.language()).size(12).color(rgb(MUTED)),
+            control("Close", false, Some(Message::Close))
         ]
         .align_y(iced::Alignment::Center);
         let center = column![
@@ -320,7 +413,7 @@ impl Workspace {
         let status = row![
             text(&self.status).size(12).color(rgb(MUTED)),
             Space::with_width(Length::Fill),
-            text("HTML  |  Development preview")
+            text("Local editing  |  Development preview")
                 .size(12)
                 .color(rgb(MUTED))
         ];
@@ -374,4 +467,214 @@ impl Workspace {
             base.into()
         }
     }
+}
+
+impl Document {
+    fn new(title: String, source: String, path: Option<PathBuf>) -> Self {
+        let content = text_editor::Content::with_text(&source);
+        let initial_editor = content.text();
+        Self {
+            title,
+            content,
+            path,
+            original: source,
+            initial_editor,
+        }
+    }
+
+    fn source(&self) -> String {
+        let edited = self.content.text();
+        if edited == self.initial_editor {
+            return self.original.clone();
+        }
+        if self.original.contains("\r\n") {
+            edited.replace('\n', "\r\n")
+        } else {
+            edited
+        }
+    }
+
+    fn dirty(&self) -> bool {
+        self.content.text() != self.initial_editor
+    }
+
+    fn syntax(&self) -> &'static str {
+        formats::for_filename(&self.title).map_or("txt", |format| format.syntax)
+    }
+
+    fn badge(&self) -> &'static str {
+        formats::for_filename(&self.title).map_or("TXT", |format| format.badge)
+    }
+
+    fn language(&self) -> &'static str {
+        formats::for_filename(&self.title).map_or("Plain text", |format| format.name)
+    }
+}
+
+impl Workspace {
+    fn dialog(&self) -> rfd::FileDialog {
+        let dialog = rfd::FileDialog::new();
+        match &self.folder {
+            Some(folder) => dialog.set_directory(folder),
+            None => dialog,
+        }
+    }
+
+    fn create(&mut self, index: usize) {
+        let format = &FORMATS[index];
+        let title = formats::untitled(format, self.documents.len() + 1);
+        self.documents.push(Document::new(title, format.starter.into(), None));
+        self.active = self.documents.len() - 1;
+        self.home = false;
+        self.status = "New document".into();
+    }
+
+    fn open(&mut self, path: PathBuf) {
+        let path = path.canonicalize().unwrap_or(path);
+        if let Some(index) = self.documents.iter().position(|doc| {
+            doc.path.as_ref() == Some(&path)
+        }) {
+            self.active = index;
+            self.home = false;
+            return;
+        }
+        match local::read_text(&path) {
+            Ok(source) => {
+                let title = filename(&path);
+                self.documents.push(Document::new(title, source, Some(path)));
+                self.active = self.documents.len() - 1;
+                self.home = false;
+                self.status = "Document opened".into();
+            }
+            Err(error) => self.status = format!("Open failed: {error}"),
+        }
+    }
+
+    fn save(&mut self, as_new: bool) {
+        let Some(doc) = self.documents.get(self.active) else {
+            return;
+        };
+        let path = if as_new || doc.path.is_none() {
+            let dialog = self.dialog().set_file_name(&doc.title);
+            let Some(path) = dialog.save_file() else {
+                return;
+            };
+            path
+        } else {
+            doc.path.clone().expect("existing document path")
+        };
+        let path = path.canonicalize().unwrap_or(path);
+        if self.documents.iter().enumerate().any(|(index, other)| {
+            index != self.active && other.path.as_ref() == Some(&path)
+        }) {
+            self.status = "That file is already open in another tab".into();
+            return;
+        }
+        let doc = &mut self.documents[self.active];
+        if doc.path.as_ref() == Some(&path) {
+            match local::read_text(&path) {
+                Ok(source) if source == doc.original => {}
+                _ => {
+                    self.status = "File changed on disk. Use Save As to keep your edits.".into();
+                    return;
+                }
+            }
+        }
+        let source = doc.source();
+        match std::fs::write(&path, &source) {
+            Ok(()) => {
+                doc.title = filename(&path);
+                doc.path = Some(path.canonicalize().unwrap_or(path));
+                doc.original = source;
+                doc.initial_editor = doc.content.text();
+                self.status = "Saved".into();
+                self.refresh_folder();
+            }
+            Err(error) => self.status = format!("Save failed: {error}"),
+        }
+    }
+
+    fn close(&mut self) {
+        let Some(doc) = self.documents.get(self.active) else {
+            return;
+        };
+        if (doc.path.is_none() || doc.dirty())
+            && rfd::MessageDialog::new()
+                .set_title("Discard unsaved document?")
+                .set_description("Unsaved changes will be lost.")
+                .set_buttons(rfd::MessageButtons::YesNo)
+                .show()
+                != rfd::MessageDialogResult::Yes
+        {
+            return;
+        }
+        self.documents.remove(self.active);
+        self.active = self.active.min(self.documents.len().saturating_sub(1));
+        self.home = self.documents.is_empty();
+    }
+
+    fn set_project(&mut self, path: PathBuf) {
+        let path = path.canonicalize().unwrap_or(path);
+        match local::entries(&path) {
+            Ok(entries) => {
+                self.entries = entries;
+                self.project = Some(path.clone());
+                self.folder = Some(path.clone());
+                self.recent.retain(|other| other != &path);
+                self.recent.insert(0, path);
+                self.recent.truncate(12);
+                storage::save_recent(&self.recent);
+                self.status = "Project opened".into();
+                if !self.documents.is_empty() {
+                    self.home = false;
+                }
+            }
+            Err(error) => self.status = format!("Project failed: {error}"),
+        }
+    }
+
+    fn browse(&mut self, path: PathBuf) {
+        match local::entries(&path) {
+            Ok(entries) => {
+                self.entries = entries;
+                self.folder = Some(path);
+            }
+            Err(error) => self.status = format!("Folder failed: {error}"),
+        }
+    }
+
+    fn refresh_folder(&mut self) {
+        if let Some(folder) = self.folder.clone() {
+            self.browse(folder);
+        }
+    }
+
+    fn project_browser(&self) -> Element<'_, Message> {
+        let mut list = column![].spacing(3);
+        if let Some(folder) = &self.folder {
+            list = list.push(text(filename(folder)).size(13));
+            if self.project.as_ref() != Some(folder) {
+                list = list.push(control("..  Parent", false, Some(Message::Parent)));
+            }
+            for entry in &self.entries {
+                let name = filename(&entry.path);
+                let (label, action) = if entry.directory {
+                    (format!("[+] {name}"), Message::Browse(entry.path.clone()))
+                } else {
+                    (name, Message::OpenPath(entry.path.clone()))
+                };
+                list = list.push(control(label, false, Some(action)).width(Length::Fill));
+            }
+        } else {
+            list = list.push(control("Open project", false, Some(Message::OpenProject)));
+        }
+        list.into()
+    }
+}
+
+fn filename(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or(path.as_os_str())
+        .to_string_lossy()
+        .into_owned()
 }

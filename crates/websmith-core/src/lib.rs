@@ -1,1 +1,3 @@
-//! Document model, transactions, undo and redo.
+//! Shared document and project services.
+
+pub mod local;

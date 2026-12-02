@@ -1,0 +1,3 @@
+# Welcome and local workspace
+
+The welcome screen creates source documents from a searchable catalogue. Common formats are shown first. The editor supports local UTF-8 text files, native open and save dialogs, and project folders with lazy one-level browsing. Static website creation requires an empty folder and does not overwrite files. Recent project paths are stored locally in the user's application data directory. Unedited documents retain their original text when saved; edited documents may normalize line endings and final newlines. Existing files changed externally are not overwritten through Save. Framework runtimes, WYSIWYG editing, full project operations, settings, drag/drop and browser preview remain future work.
