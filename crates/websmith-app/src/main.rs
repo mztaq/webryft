@@ -15,13 +15,12 @@ fn main() -> iced::Result {
     let mut args = std::env::args_os().skip(1);
     let mode = args.next();
     let editor_capture = mode.as_deref() == Some(std::ffi::OsStr::new("--capture-editor"));
-    let capture = if editor_capture
-        || mode.as_deref() == Some(std::ffi::OsStr::new("--capture-home"))
-    {
-        args.next().map(PathBuf::from)
-    } else {
-        None
-    };
+    let capture =
+        if editor_capture || mode.as_deref() == Some(std::ffi::OsStr::new("--capture-home")) {
+            args.next().map(PathBuf::from)
+        } else {
+            None
+        };
     iced::application("Websmith", Workspace::update, Workspace::view)
         .theme(|_| Theme::Dark)
         .window_size((1320.0, 850.0))
@@ -79,33 +78,31 @@ fn control_content<'a>(
     active: bool,
     action: Option<Message>,
 ) -> button::Button<'a, Message> {
-    let item = button(content)
-        .padding([5, 9])
-        .style(move |_, status| {
-            let disabled = matches!(status, button::Status::Disabled);
-            let fill = if active {
-                Some(Background::Color(rgb(0x34465a)))
-            } else if matches!(status, button::Status::Hovered | button::Status::Pressed) {
-                Some(Background::Color(rgb(0x393e47)))
+    let item = button(content).padding([5, 9]).style(move |_, status| {
+        let disabled = matches!(status, button::Status::Disabled);
+        let fill = if active {
+            Some(Background::Color(rgb(0x34465a)))
+        } else if matches!(status, button::Status::Hovered | button::Status::Pressed) {
+            Some(Background::Color(rgb(0x393e47)))
+        } else {
+            None
+        };
+        button::Style {
+            background: fill,
+            text_color: rgb(if disabled {
+                MUTED
+            } else if active {
+                ACCENT
             } else {
-                None
-            };
-            button::Style {
-                background: fill,
-                text_color: rgb(if disabled {
-                    MUTED
-                } else if active {
-                    ACCENT
-                } else {
-                    TEXT
-                }),
-                border: Border {
-                    radius: 3.0.into(),
-                    ..Default::default()
-                },
+                TEXT
+            }),
+            border: Border {
+                radius: 3.0.into(),
                 ..Default::default()
-            }
-        });
+            },
+            ..Default::default()
+        }
+    });
     match action {
         Some(message) => item.on_press(message),
         None => item,
@@ -743,9 +740,8 @@ impl Workspace {
                 } else {
                     Message::OpenPath(entry.path.clone())
                 };
-                list = list.push(
-                    file_control(&name, entry.directory, false, action).width(Length::Fill),
-                );
+                list = list
+                    .push(file_control(&name, entry.directory, false, action).width(Length::Fill));
             }
         } else {
             list = list.push(control("Open project", false, Some(Message::OpenProject)));
