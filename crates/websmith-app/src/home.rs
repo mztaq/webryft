@@ -1,87 +1,184 @@
 //! Welcome screen and file type picker.
 
-use super::*;
-use iced::widget::{column, text_input};
+use crate::{
+    ACCENT, CANVAS, CHROME, MUTED, Message, TEXT, Workspace, formats, icons, rgb, surface,
+};
+use iced::widget::{Space, button, column, container, row, scrollable, text, text_input};
+use iced::{Alignment, Background, Border, Element, Length};
+use websmith_ui::formats::FORMATS;
 
-fn format_tile(index: usize, format: &formats::Format) -> Element<'static, Message> {
-    let icon = container(
-        text(format.badge)
-            .font(Font::MONOSPACE)
-            .size(13)
-            .color(rgb(format.color)),
-    )
-    .padding(8)
-    .style(|_| container::Style {
-        border: Border {
-            radius: 5.0.into(),
-            ..Default::default()
-        },
-        ..surface(0x30353d)
-    });
-    let labels = column![
-        text(format.name).size(15),
-        text(format.extension).size(12).color(rgb(MUTED))
+const TILE: u32 = 0x242830;
+const EDGE: u32 = 0x373e49;
+const HOVER: u32 = 0x303846;
+const SIDEBAR: u32 = 0x20242b;
+
+fn nav(
+    label: &str,
+    icon: &str,
+    active: bool,
+    message: Message,
+) -> Element<'static, Message> {
+    let content = row![
+        icons::navigation(icon, 19),
+        text(label.to_owned()).size(14)
     ]
-    .spacing(4);
-    let content = column![icon, labels].spacing(12);
+    .spacing(12)
+    .align_y(Alignment::Center);
     button(content)
-        .padding(16)
         .width(Length::Fill)
-        .height(112)
-        .style(|_, status| button::Style {
-            background: Some(Background::Color(rgb(
-                if matches!(status, button::Status::Hovered | button::Status::Pressed) {
-                    0x303843
-                } else {
-                    0x252930
-                },
-            ))),
-            text_color: rgb(TEXT),
+        .padding([10, 12])
+        .style(move |_, status| button::Style {
+            background: if active {
+                Some(Background::Color(rgb(0x303c4f)))
+            } else if matches!(status, button::Status::Hovered | button::Status::Pressed) {
+                Some(Background::Color(rgb(HOVER)))
+            } else {
+                None
+            },
+            text_color: rgb(if active { ACCENT } else { TEXT }),
             border: Border {
-                color: rgb(0x3b424c),
-                width: 1.0,
-                radius: 7.0.into(),
+                radius: 6.0.into(),
+                ..Default::default()
             },
             ..Default::default()
         })
+        .on_press(message)
+        .into()
+}
+
+fn tile_style(status: button::Status) -> button::Style {
+    let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
+    button::Style {
+        background: Some(Background::Color(rgb(if hovered { HOVER } else { TILE }))),
+        text_color: rgb(TEXT),
+        border: Border {
+            color: rgb(if hovered { 0x647a9c } else { EDGE }),
+            width: 1.0,
+            radius: 8.0.into(),
+        },
+        ..Default::default()
+    }
+}
+
+fn format_tile(index: usize, format: &formats::Format) -> Element<'static, Message> {
+    let ext = match format.extension {
+        "Dockerfile" => "Dockerfile".into(),
+        value => format!(".{value}"),
+    };
+    let labels = column![
+        text(format.name).size(16),
+        text(ext).size(12).color(rgb(MUTED))
+    ]
+    .spacing(5);
+    let content = row![icons::format(format.extension, format.color, 37), labels]
+        .spacing(16)
+        .align_y(Alignment::Center);
+    button(container(content).center_y(Length::Fill))
+        .padding([12, 18])
+        .width(Length::Fill)
+        .height(88)
+        .style(|_, status| tile_style(status))
         .on_press(Message::Create(index))
+        .into()
+}
+
+fn toggle(label: &str, message: Message) -> Element<'static, Message> {
+    button(text(label.to_owned()).size(13).color(rgb(ACCENT)))
+        .padding([8, 12])
+        .style(|_, status| button::Style {
+            background: if matches!(status, button::Status::Hovered | button::Status::Pressed) {
+                Some(Background::Color(rgb(HOVER)))
+            } else {
+                None
+            },
+            text_color: rgb(ACCENT),
+            border: Border {
+                radius: 5.0.into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+        .on_press(message)
         .into()
 }
 
 impl Workspace {
     pub(super) fn home_view(&self) -> Element<'_, Message> {
+        let brand = row![
+            icons::navigation("brand", 35),
+            text("Websmith").size(25)
+        ]
+        .spacing(10)
+        .align_y(Alignment::Center);
         let mut sidebar = column![
-            text("Websmith").size(28),
-            Space::with_height(20),
-            control("Home", !self.all_formats, Some(Message::Home)).width(Length::Fill),
-            control("New file", self.all_formats, Some(Message::New)).width(Length::Fill),
-            control("Open file", false, Some(Message::Open)).width(Length::Fill),
-            control("New website", false, Some(Message::NewProject(true))).width(Length::Fill),
-            control("New empty project", false, Some(Message::NewProject(false)))
-                .width(Length::Fill),
-            control("Open project", false, Some(Message::OpenProject)).width(Length::Fill)
+            container(brand).padding([6, 4]),
+            Space::with_height(25),
+            nav("New file", "new", true, Message::Home),
+            nav("Open file", "open", false, Message::Open),
+            Space::with_height(12),
+            nav("New website", "website", false, Message::NewProject(true)),
+            nav("Open project", "folder", false, Message::OpenProject),
+            nav("Empty project", "project", false, Message::NewProject(false)),
+            Space::with_height(Length::Fill)
         ]
-        .spacing(8);
+        .spacing(4);
         if !self.documents.is_empty() {
-            sidebar = sidebar.push(control("Return to editor", false, Some(Message::Resume)));
+            sidebar = sidebar.push(nav("Return to editor", "editor", false, Message::Resume));
         }
-        sidebar = sidebar
-            .push(Space::with_height(Length::Fill))
-            .push(text("Development preview").size(12).color(rgb(MUTED)));
         let sidebar = container(sidebar)
-            .padding(24)
-            .width(235)
+            .padding([22, 16])
+            .width(228)
             .height(Length::Fill)
-            .style(|_| surface(CHROME));
+            .style(|_| surface(SIDEBAR));
 
-        let mut body = column![
-            text("Create a new file").size(28),
-            text_input("Search file types...", &self.query)
+        let search = row![
+            icons::navigation("search", 17),
+            text_input("Search formats", &self.query)
                 .on_input(Message::Search)
-                .padding(10)
-                .width(Length::Fill)
+                .size(14)
+                .padding([9, 3])
+                .style(|_, _| text_input::Style {
+                    background: Background::Color(rgb(TILE)),
+                    border: Border::default(),
+                    icon: rgb(MUTED),
+                    placeholder: rgb(MUTED),
+                    value: rgb(TEXT),
+                    selection: rgb(0x3b5275),
+                })
         ]
-        .spacing(18);
+        .align_y(Alignment::Center)
+        .spacing(5);
+        let search = container(search)
+            .width(260)
+            .padding([0, 10])
+            .style(|_| container::Style {
+                border: Border {
+                    color: rgb(EDGE),
+                    width: 1.0,
+                    radius: 7.0.into(),
+                },
+                ..surface(TILE)
+            });
+        let heading = row![text("New file").size(30), Space::with_width(Length::Fill), search]
+            .align_y(Alignment::Center);
+        let chooser = if self.all_formats {
+            toggle("Show popular", Message::Home)
+        } else {
+            toggle("All formats", Message::New)
+        };
+        let subheading = row![
+            text(if self.query.trim().is_empty() {
+                if self.all_formats { "All formats" } else { "Popular formats" }
+            } else {
+                "Search results"
+            })
+            .size(16)
+            .color(rgb(TEXT)),
+            Space::with_width(Length::Fill),
+            chooser
+        ]
+        .align_y(Alignment::Center);
+        let mut body = column![heading, Space::with_height(4), subheading].spacing(12);
         let visible: Vec<_> = FORMATS
             .iter()
             .enumerate()
@@ -105,40 +202,52 @@ impl Workspace {
             body = body.push(tiles);
         }
         if visible.is_empty() {
-            body = body.push(hint("No matching file types."));
+            body = body.push(text("No matching formats").size(14).color(rgb(MUTED)));
         }
-        if !self.all_formats && self.query.trim().is_empty() {
-            body = body.push(control("Browse all file types", false, Some(Message::New)));
-        }
-        body = body.push(horizontal_line());
+
         if self.project.is_some() {
+            body = body.push(Space::with_height(12));
             body = body.push(text("Current project").size(19));
             body = body.push(self.project_browser());
-            body = body.push(horizontal_line());
         }
-        body = body.push(text("Recent projects").size(19));
-        if self.recent.is_empty() {
-            body = body.push(hint("Your opened projects will appear here."));
+        if !self.recent.is_empty() {
+            body = body.push(Space::with_height(12));
+            body = body.push(text("Recent projects").size(19));
+            for project in &self.recent {
+                let content = row![
+                    icons::navigation("folder", 23),
+                    column![
+                        text(crate::filename(project)).size(15),
+                        text(project.display().to_string()).size(12).color(rgb(MUTED))
+                    ]
+                    .spacing(4),
+                    Space::with_width(Length::Fill)
+                ]
+                .spacing(12)
+                .align_y(Alignment::Center);
+                body = body.push(
+                    button(content)
+                        .width(Length::Fill)
+                        .padding([12, 16])
+                        .style(|_, status| tile_style(status))
+                        .on_press(Message::Recent(project.clone())),
+                );
+            }
         }
-        for project in &self.recent {
-            let item = control(
-                project.display().to_string(),
-                false,
-                Some(Message::Recent(project.clone())),
+        if !matches!(
+            self.status.as_str(),
+            "Ready" | "New document" | "Document opened" | "Saved" | "Project opened"
+        ) {
+            body = body.push(
+                container(text(&self.status).size(13).color(rgb(TEXT)))
+                    .padding(12)
+                    .width(Length::Fill)
+                    .style(|_| surface(CHROME)),
             );
-            body = body.push(item.width(Length::Fill));
         }
-        let body = scrollable(container(body).padding(30).width(Length::Fill)).height(Length::Fill);
-        let status = container(text(&self.status).size(12).color(rgb(MUTED)))
-            .padding([5, 10])
-            .width(Length::Fill)
-            .style(|_| surface(CHROME));
-        let root = column![
-            row![sidebar, body].height(Length::Fill),
-            horizontal_line(),
-            status
-        ];
-        container(root)
+        let body = scrollable(container(body).padding([32, 36]).width(Length::Fill))
+            .height(Length::Fill);
+        container(row![sidebar, body].height(Length::Fill))
             .width(Length::Fill)
             .height(Length::Fill)
             .style(|_| surface(CANVAS))

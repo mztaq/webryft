@@ -403,7 +403,7 @@ pub const FORMATS: &[Format] = &[
 ];
 
 pub fn matches(format: &Format, query: &str) -> bool {
-    let query = query.trim().to_lowercase();
+    let query = query.trim().trim_start_matches('.').to_lowercase();
     [format.name, format.extension, format.category]
         .iter()
         .any(|value| value.to_lowercase().contains(&query))
@@ -434,6 +434,7 @@ mod tests {
         assert_eq!(for_filename(".gitignore").unwrap().name, "Git ignore");
         assert_eq!(for_filename("Dockerfile").unwrap().name, "Dockerfile");
         assert!(matches(&FORMATS[1], "styling"));
+        assert!(matches(&FORMATS[1], ".css"));
         assert_eq!(untitled(&FORMATS[0], 3), "Untitled-3.html");
     }
 

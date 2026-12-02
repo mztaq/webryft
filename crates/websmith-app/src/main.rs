@@ -6,6 +6,7 @@ use websmith_core::local::{self, Entry};
 use websmith_ui::formats::{self, FORMATS};
 
 mod home;
+mod icons;
 mod storage;
 use iced::{Background, Border, Color, Element, Font, Length, Theme};
 
@@ -16,12 +17,12 @@ fn main() -> iced::Result {
         .run()
 }
 
-const CHROME: u32 = 0x22252a;
-const PANEL: u32 = 0x292d33;
-const CANVAS: u32 = 0x1c1f24;
-const TEXT: u32 = 0xe0e4ea;
-const MUTED: u32 = 0x909aa8;
-const ACCENT: u32 = 0x8bbce9;
+const CHROME: u32 = 0x20242b;
+const PANEL: u32 = 0x262b33;
+const CANVAS: u32 = 0x191c22;
+const TEXT: u32 = 0xe8ebf2;
+const MUTED: u32 = 0xa1aaba;
+const ACCENT: u32 = 0x91b8ff;
 
 fn rgb(hex: u32) -> Color {
     Color::from_rgb8((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
