@@ -46,7 +46,7 @@ pub fn format(extension: &str, color: u32, size: u16) -> Element<'static, Messag
         "svelte" => (brand!("svelte"), None),
         "astro" => (brand!("astro"), None),
         "gitignore" => (brand!("git"), None),
-        "rs" => (brand!("rust"), None),
+        "rs" => (brand!("rust"), Some(0xe8ebf2)),
         "go" => (brand!("go"), None),
         "java" | "jsp" => (brand!("java"), None),
         "cs" | "aspx" => (brand!("csharp"), None),

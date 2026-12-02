@@ -18,3 +18,21 @@ jobs:
         with:
           name: Websmith-Windows
           path: target/release/websmith-app.exe
+      - name: Capture native welcome screen
+        shell: pwsh
+        run: |
+          $shot = Join-Path $PWD "websmith-home.png"
+          $process = Start-Process -FilePath "target/release/websmith-app.exe" -ArgumentList "--capture-home", "`"$shot`"" -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            $process.Kill()
+            throw "Websmith screenshot timed out"
+          }
+          if (!(Test-Path $shot)) { throw "Screenshot not produced" }
+          $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes($shot))
+          for ($i = 0; $i -lt $encoded.Length; $i += 4096) {
+            Write-Output ("WEBSMITH_PNG:" + $encoded.Substring($i, [Math]::Min(4096, $encoded.Length - $i)))
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Websmith-Visual
+          path: websmith-home.png

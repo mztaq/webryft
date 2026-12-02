@@ -5,16 +5,39 @@ use std::path::{Path, PathBuf};
 use websmith_core::local::{self, Entry};
 use websmith_ui::formats::{self, FORMATS};
 
+mod capture;
 mod home;
 mod icons;
 mod storage;
 use iced::{Background, Border, Color, Element, Font, Length, Theme};
 
 fn main() -> iced::Result {
+    let mut args = std::env::args_os().skip(1);
+    let capture = if args.next().as_deref() == Some(std::ffi::OsStr::new("--capture-home")) {
+        args.next().map(PathBuf::from)
+    } else {
+        None
+    };
     iced::application("Websmith", Workspace::update, Workspace::view)
         .theme(|_| Theme::Dark)
         .window_size((1320.0, 850.0))
-        .run()
+        .run_with(move || {
+            let mut workspace = Workspace::default();
+            let task = match capture {
+                Some(path) => {
+                    workspace.recent.clear();
+                    iced::Task::perform(
+                        async move {
+                            std::thread::sleep(std::time::Duration::from_millis(1500));
+                            path
+                        },
+                        Message::Capture,
+                    )
+                }
+                None => iced::Task::none(),
+            };
+            (workspace, task)
+        })
 }
 
 const CHROME: u32 = 0x20242b;
@@ -146,6 +169,8 @@ impl Default for Workspace {
 
 #[derive(Debug, Clone)]
 enum Message {
+    Capture(PathBuf),
+    Captured(PathBuf, iced::window::Screenshot),
     Menu(usize),
     New,
     Home,
@@ -188,17 +213,33 @@ fn action(command: &str) -> Option<Message> {
 }
 
 impl Workspace {
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message) -> iced::Task<Message> {
         if let Message::Menu(i) = &message {
             self.menu = if self.menu == Some(*i) {
                 None
             } else {
                 Some(*i)
             };
-            return;
+            return iced::Task::none();
         }
         self.menu = None;
         match message {
+            Message::Capture(path) => {
+                return iced::window::get_latest().then(move |id| match id {
+                    Some(id) => {
+                        let path = path.clone();
+                        iced::window::screenshot(id)
+                            .map(move |shot| Message::Captured(path.clone(), shot))
+                    }
+                    None => iced::exit(),
+                });
+            }
+            Message::Captured(path, shot) => {
+                if let Err(error) = capture::save(&path, &shot) {
+                    eprintln!("Screenshot failed: {error}");
+                }
+                return iced::exit();
+            }
             Message::Menu(_) => {}
             Message::New => {
                 self.home = true;
@@ -262,6 +303,7 @@ impl Workspace {
             Message::ToggleRight => self.right = !self.right,
             Message::About => self.status = "Websmith 0.1.0 | Development preview".into(),
         }
+        iced::Task::none()
     }
 
     fn view(&self) -> Element<'_, Message> {

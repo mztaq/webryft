@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 iced = { version = "0.13.1", features = ["advanced", "highlighter", "svg"] }
+png = "0.17"
 rfd = "0.15"
 websmith-core = { path = "../websmith-core" }
 websmith-ui = { path = "../websmith-ui" }
