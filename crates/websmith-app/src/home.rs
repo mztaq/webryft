@@ -1,7 +1,7 @@
 //! Welcome screen and file type picker.
 
 use super::*;
-use iced::widget::text_input;
+use iced::widget::{column, text_input};
 
 fn format_tile(index: usize, format: &formats::Format) -> Element<'static, Message> {
     let icon = container(
