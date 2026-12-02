@@ -74,6 +74,40 @@ fn format_tile(index: usize, format: &formats::Format) -> Element<'static, Messa
         .into()
 }
 
+fn project_tile(
+    title: &'static str,
+    detail: &'static str,
+    icon: &'static str,
+    message: Message,
+) -> Element<'static, Message> {
+    let symbol = container(icons::navigation(icon, 28))
+        .padding(12)
+        .style(|_| container::Style {
+            border: Border {
+                radius: 8.0.into(),
+                ..Default::default()
+            },
+            ..surface(0x303846)
+        });
+    let content = row![
+        symbol,
+        column![
+            text(title).size(17),
+            text(detail).size(13).color(rgb(MUTED))
+        ]
+        .spacing(6)
+    ]
+    .spacing(16)
+    .align_y(Alignment::Center);
+    button(container(content).center_y(Length::Fill))
+        .padding([14, 18])
+        .width(Length::Fill)
+        .height(100)
+        .style(|_, status| tile_style(status))
+        .on_press(message)
+        .into()
+}
+
 fn toggle(label: &str, message: Message) -> Element<'static, Message> {
     button(text(label.to_owned()).size(13).color(rgb(ACCENT)))
         .padding([8, 12])
@@ -105,14 +139,7 @@ impl Workspace {
             nav("New file", "new", true, Message::Home),
             nav("Open file", "open", false, Message::Open),
             Space::with_height(12),
-            nav("New website", "website", false, Message::NewProject(true)),
             nav("Open project", "folder", false, Message::OpenProject),
-            nav(
-                "Empty project",
-                "project",
-                false,
-                Message::NewProject(false)
-            ),
             Space::with_height(Length::Fill)
         ]
         .spacing(4);
@@ -205,6 +232,28 @@ impl Workspace {
         }
         if visible.is_empty() {
             body = body.push(text("No matching formats").size(14).color(rgb(MUTED)));
+        }
+
+        if !self.all_formats && self.query.trim().is_empty() {
+            body = body.push(Space::with_height(16));
+            body = body.push(text("New project").size(20));
+            body = body.push(
+                row![
+                    project_tile(
+                        "Static website",
+                        "HTML, CSS and JavaScript",
+                        "website",
+                        Message::NewProject(true)
+                    ),
+                    project_tile(
+                        "Empty project",
+                        "Choose a folder",
+                        "project",
+                        Message::NewProject(false)
+                    )
+                ]
+                .spacing(12),
+            );
         }
 
         if self.project.is_some() {

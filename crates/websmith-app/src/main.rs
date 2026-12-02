@@ -13,7 +13,11 @@ use iced::{Background, Border, Color, Element, Font, Length, Theme};
 
 fn main() -> iced::Result {
     let mut args = std::env::args_os().skip(1);
-    let capture = if args.next().as_deref() == Some(std::ffi::OsStr::new("--capture-home")) {
+    let mode = args.next();
+    let editor_capture = mode.as_deref() == Some(std::ffi::OsStr::new("--capture-editor"));
+    let capture = if editor_capture
+        || mode.as_deref() == Some(std::ffi::OsStr::new("--capture-home"))
+    {
         args.next().map(PathBuf::from)
     } else {
         None
@@ -26,6 +30,9 @@ fn main() -> iced::Result {
             let task = match capture {
                 Some(path) => {
                     workspace.recent.clear();
+                    if editor_capture {
+                        workspace.create(0);
+                    }
                     iced::Task::perform(
                         async move {
                             std::thread::sleep(std::time::Duration::from_millis(1500));
@@ -64,7 +71,15 @@ fn control<'a>(
     active: bool,
     action: Option<Message>,
 ) -> button::Button<'a, Message> {
-    let item = button(text(label.into()).size(13))
+    control_content(text(label.into()).size(13), active, action)
+}
+
+fn control_content<'a>(
+    content: impl Into<Element<'a, Message>>,
+    active: bool,
+    action: Option<Message>,
+) -> button::Button<'a, Message> {
+    let item = button(content)
         .padding([5, 9])
         .style(move |_, status| {
             let disabled = matches!(status, button::Status::Disabled);
@@ -95,6 +110,30 @@ fn control<'a>(
         Some(message) => item.on_press(message),
         None => item,
     }
+}
+
+fn file_icon(name: &str) -> Element<'static, Message> {
+    formats::for_filename(name).map_or_else(
+        || icons::format("txt", MUTED, 16),
+        |format| icons::format(format.extension, format.color, 16),
+    )
+}
+
+fn file_control(
+    name: &str,
+    directory: bool,
+    active: bool,
+    message: Message,
+) -> button::Button<'static, Message> {
+    let icon = if directory {
+        icons::navigation("folder", 16)
+    } else {
+        file_icon(name)
+    };
+    let content = row![icon, text(name.to_owned()).size(13)]
+        .spacing(8)
+        .align_y(iced::Alignment::Center);
+    control_content(content, active, Some(message))
 }
 
 fn header(label: &str) -> Element<'_, Message> {
@@ -355,14 +394,9 @@ impl Workspace {
         let mut tabs = row![].spacing(2);
         for (i, doc) in self.documents.iter().enumerate() {
             let active = self.active == i;
-            let label = format!("{}  {}", doc.badge(), doc.title);
-            let item = control(label, active, Some(Message::Select(i)));
+            let item = file_control(&doc.title, false, active, Message::Select(i));
             files = files.push(item.width(Length::Fill));
-            tabs = tabs.push(control(
-                doc.title.as_str(),
-                active,
-                Some(Message::Select(i)),
-            ));
+            tabs = tabs.push(file_control(&doc.title, false, active, Message::Select(i)));
         }
         let left = container(column![
             scrollable(files).height(Length::Fill),
@@ -544,10 +578,6 @@ impl Document {
         formats::for_filename(&self.title).map_or("txt", |format| format.syntax)
     }
 
-    fn badge(&self) -> &'static str {
-        formats::for_filename(&self.title).map_or("TXT", |format| format.badge)
-    }
-
     fn language(&self) -> &'static str {
         formats::for_filename(&self.title).map_or("Plain text", |format| format.name)
     }
@@ -708,12 +738,14 @@ impl Workspace {
             }
             for entry in &self.entries {
                 let name = filename(&entry.path);
-                let (label, action) = if entry.directory {
-                    (format!("[+] {name}"), Message::Browse(entry.path.clone()))
+                let action = if entry.directory {
+                    Message::Browse(entry.path.clone())
                 } else {
-                    (name, Message::OpenPath(entry.path.clone()))
+                    Message::OpenPath(entry.path.clone())
                 };
-                list = list.push(control(label, false, Some(action)).width(Length::Fill));
+                list = list.push(
+                    file_control(&name, entry.directory, false, action).width(Length::Fill),
+                );
             }
         } else {
             list = list.push(control("Open project", false, Some(Message::OpenProject)));
