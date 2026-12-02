@@ -12,18 +12,10 @@ const EDGE: u32 = 0x373e49;
 const HOVER: u32 = 0x303846;
 const SIDEBAR: u32 = 0x20242b;
 
-fn nav(
-    label: &str,
-    icon: &str,
-    active: bool,
-    message: Message,
-) -> Element<'static, Message> {
-    let content = row![
-        icons::navigation(icon, 19),
-        text(label.to_owned()).size(14)
-    ]
-    .spacing(12)
-    .align_y(Alignment::Center);
+fn nav(label: &str, icon: &str, active: bool, message: Message) -> Element<'static, Message> {
+    let content = row![icons::navigation(icon, 19), text(label.to_owned()).size(14)]
+        .spacing(12)
+        .align_y(Alignment::Center);
     button(content)
         .width(Length::Fill)
         .padding([10, 12])
@@ -104,12 +96,9 @@ fn toggle(label: &str, message: Message) -> Element<'static, Message> {
 
 impl Workspace {
     pub(super) fn home_view(&self) -> Element<'_, Message> {
-        let brand = row![
-            icons::navigation("brand", 35),
-            text("Websmith").size(25)
-        ]
-        .spacing(10)
-        .align_y(Alignment::Center);
+        let brand = row![icons::navigation("brand", 35), text("Websmith").size(25)]
+            .spacing(10)
+            .align_y(Alignment::Center);
         let mut sidebar = column![
             container(brand).padding([6, 4]),
             Space::with_height(25),
@@ -118,7 +107,12 @@ impl Workspace {
             Space::with_height(12),
             nav("New website", "website", false, Message::NewProject(true)),
             nav("Open project", "folder", false, Message::OpenProject),
-            nav("Empty project", "project", false, Message::NewProject(false)),
+            nav(
+                "Empty project",
+                "project",
+                false,
+                Message::NewProject(false)
+            ),
             Space::with_height(Length::Fill)
         ]
         .spacing(4);
@@ -159,8 +153,12 @@ impl Workspace {
                 },
                 ..surface(TILE)
             });
-        let heading = row![text("New file").size(30), Space::with_width(Length::Fill), search]
-            .align_y(Alignment::Center);
+        let heading = row![
+            text("New file").size(30),
+            Space::with_width(Length::Fill),
+            search
+        ]
+        .align_y(Alignment::Center);
         let chooser = if self.all_formats {
             toggle("Show popular", Message::Home)
         } else {
@@ -168,7 +166,11 @@ impl Workspace {
         };
         let subheading = row![
             text(if self.query.trim().is_empty() {
-                if self.all_formats { "All formats" } else { "Popular formats" }
+                if self.all_formats {
+                    "All formats"
+                } else {
+                    "Popular formats"
+                }
             } else {
                 "Search results"
             })
@@ -218,7 +220,9 @@ impl Workspace {
                     icons::navigation("folder", 23),
                     column![
                         text(crate::filename(project)).size(15),
-                        text(project.display().to_string()).size(12).color(rgb(MUTED))
+                        text(project.display().to_string())
+                            .size(12)
+                            .color(rgb(MUTED))
                     ]
                     .spacing(4),
                     Space::with_width(Length::Fill)
@@ -245,8 +249,8 @@ impl Workspace {
                     .style(|_| surface(CHROME)),
             );
         }
-        let body = scrollable(container(body).padding([32, 36]).width(Length::Fill))
-            .height(Length::Fill);
+        let body =
+            scrollable(container(body).padding([32, 36]).width(Length::Fill)).height(Length::Fill);
         container(row![sidebar, body].height(Length::Fill))
             .width(Length::Fill)
             .height(Length::Fill)

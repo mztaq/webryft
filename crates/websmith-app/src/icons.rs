@@ -16,11 +16,7 @@ macro_rules! glyph {
     };
 }
 
-fn icon(
-    bytes: &'static [u8],
-    size: u16,
-    tint: Option<u32>,
-) -> Element<'static, Message> {
+fn icon(bytes: &'static [u8], size: u16, tint: Option<u32>) -> Element<'static, Message> {
     svg::Svg::new(svg::Handle::from_memory(bytes))
         .width(Length::Fixed(f32::from(size)))
         .height(Length::Fixed(f32::from(size)))
