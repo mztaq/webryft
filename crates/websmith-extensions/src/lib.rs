@@ -1,0 +1,1 @@
+//! Extension interfaces and permissions.
