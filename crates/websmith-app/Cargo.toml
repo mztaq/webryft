@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-iced = { version = "0.13.1", features = ["advanced"] }
+iced = { version = "0.13.1", features = ["advanced", "highlighter"] }
 websmith-ui = { path = "../websmith-ui" }
 
 [lints]

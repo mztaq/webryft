@@ -1,13 +1,92 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use iced::widget::{button, column, container, row, text, text_editor};
-use iced::{Element, Length, Theme};
+use iced::widget::{button, column, container, row, text, text_editor, Space};
+use iced::{Background, Border, Color, Element, Font, Length, Theme};
 
 fn main() -> iced::Result {
     iced::application("Websmith", Workspace::update, Workspace::view)
         .theme(|_| Theme::Dark)
-        .window_size((1200.0, 800.0))
+        .window_size((1320.0, 850.0))
         .run()
+}
+
+const CHROME: u32 = 0x22252a;
+const PANEL: u32 = 0x292d33;
+const CANVAS: u32 = 0x1c1f24;
+const TEXT: u32 = 0xe0e4ea;
+const MUTED: u32 = 0x909aa8;
+const ACCENT: u32 = 0x8bbce9;
+
+fn rgb(hex: u32) -> Color {
+    Color::from_rgb8((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
+}
+
+fn surface(fill: u32) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(rgb(fill))),
+        text_color: Some(rgb(TEXT)),
+        ..Default::default()
+    }
+}
+
+fn control<'a>(
+    label: impl Into<String>,
+    active: bool,
+    action: Option<Message>,
+) -> button::Button<'a, Message> {
+    let item = button(text(label.into()).size(13))
+        .padding([5, 9])
+        .style(move |_, status| {
+            let disabled = matches!(status, button::Status::Disabled);
+            let fill = if active {
+                Some(Background::Color(rgb(0x34465a)))
+            } else if matches!(status, button::Status::Hovered | button::Status::Pressed) {
+                Some(Background::Color(rgb(0x393e47)))
+            } else {
+                None
+            };
+            button::Style {
+                background: fill,
+                text_color: rgb(if disabled {
+                    MUTED
+                } else if active {
+                    ACCENT
+                } else {
+                    TEXT
+                }),
+                border: Border {
+                    radius: 3.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }
+        });
+    match action {
+        Some(message) => item.on_press(message),
+        None => item,
+    }
+}
+
+fn header(label: &str) -> Element<'_, Message> {
+    container(text(label).size(13))
+        .width(Length::Fill)
+        .padding([7, 10])
+        .style(|_| surface(CHROME))
+        .into()
+}
+
+fn hint(label: &str) -> Element<'_, Message> {
+    container(text(label).size(12).color(rgb(MUTED)))
+        .padding(10)
+        .width(Length::Fill)
+        .into()
+}
+
+fn horizontal_line<'a>() -> Element<'a, Message> {
+    container(Space::with_height(1))
+        .width(Length::Fill)
+        .style(|_| surface(0x3a3f47))
+        .into()
 }
 
 struct Document {
@@ -19,6 +98,10 @@ struct Workspace {
     documents: Vec<Document>,
     active: usize,
     menu: Option<usize>,
+    css: bool,
+    styles: bool,
+    left: bool,
+    right: bool,
     status: String,
 }
 
@@ -33,7 +116,11 @@ impl Default for Workspace {
             }],
             active: 0,
             menu: None,
-            status: "Development preview | Code editing only".into(),
+            css: false,
+            styles: false,
+            left: true,
+            right: true,
+            status: "Ready".into(),
         }
     }
 }
@@ -41,80 +128,229 @@ impl Default for Workspace {
 #[derive(Debug, Clone)]
 enum Message {
     Menu(usize),
-    Command(&'static str),
+    New,
     Select(usize),
     Edit(text_editor::Action),
+    Properties(bool),
+    Styles(bool),
+    ToggleLeft,
+    ToggleRight,
+    About,
+}
+
+fn action(command: &str) -> Option<Message> {
+    match command {
+        "New" => Some(Message::New),
+        "Folder List" => Some(Message::ToggleLeft),
+        "Toolbox" => Some(Message::ToggleRight),
+        "About Websmith" => Some(Message::About),
+        _ => None,
+    }
 }
 
 impl Workspace {
     fn update(&mut self, message: Message) {
+        if let Message::Menu(i) = &message {
+            self.menu = if self.menu == Some(*i) { None } else { Some(*i) };
+            return;
+        }
+        self.menu = None;
         match message {
-            Message::Menu(i) => self.menu = if self.menu == Some(i) { None } else { Some(i) },
-            Message::Command(command) => {
-                self.menu = None;
-                match command {
-                    "New" => {
-                        self.documents.push(Document {
-                            title: format!("Untitled-{}.html", self.documents.len() + 1),
-                            content: text_editor::Content::new(),
-                        });
-                        self.active = self.documents.len() - 1;
-                    }
-                    "Code" => self.status = "Code view".into(),
-                    "About Websmith" => self.status = "Websmith 0.1.0 | Native Rust preview".into(),
-                    _ => self.status = format!("{command}: not implemented yet"),
-                }
+            Message::Menu(_) => {}
+            Message::New => {
+                self.documents.push(Document {
+                    title: format!("Untitled-{}.html", self.documents.len() + 1),
+                    content: text_editor::Content::new(),
+                });
+                self.active = self.documents.len() - 1;
+                self.status = "New document".into();
             }
             Message::Select(i) => self.active = i,
             Message::Edit(action) => self.documents[self.active].content.perform(action),
+            Message::Properties(css) => self.css = css,
+            Message::Styles(styles) => self.styles = styles,
+            Message::ToggleLeft => self.left = !self.left,
+            Message::ToggleRight => self.right = !self.right,
+            Message::About => self.status = "Websmith 0.1.0 | Development preview".into(),
         }
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let mut menus = row![].spacing(2);
+        let mut menus = row![].spacing(1);
         for (i, (name, _)) in websmith_ui::MENUS.iter().enumerate() {
-            menus = menus.push(button(text(*name)).on_press(Message::Menu(i)));
+            let item = control(*name, self.menu == Some(i), Some(Message::Menu(i)));
+            menus = menus.push(item);
         }
-        let mut root = column![menus].spacing(6).padding(8);
-        if let Some(i) = self.menu {
-            let mut commands = column![].spacing(4);
-            for command in websmith_ui::MENUS[i].1 {
-                commands =
-                    commands.push(button(text(*command)).on_press(Message::Command(command)));
-            }
-            root = root.push(commands);
-        }
+        let menu_bar = container(menus)
+            .padding([2, 5])
+            .width(Length::Fill)
+            .style(|_| surface(CHROME));
 
-        let mut tabs = row![].spacing(4);
-        let mut files = column![text("Files").size(18)].spacing(5);
-        for (i, doc) in self.documents.iter().enumerate() {
-            tabs = tabs.push(button(text(doc.title.as_str())).on_press(Message::Select(i)));
-            files = files.push(button(text(doc.title.as_str())).on_press(Message::Select(i)));
-        }
         let toolbar = row![
-            button("New").on_press(Message::Command("New")),
-            button("Code").on_press(Message::Command("Code")),
-            button("Split"),
-            button("Design"),
-            button("Live")
+            control("+ New", false, Some(Message::New)),
+            control("Open", false, None),
+            control("Save", false, None),
+            text("│").color(rgb(MUTED)),
+            control("Undo", false, None),
+            control("Redo", false, None),
+            text("│").color(rgb(MUTED)),
+            control("Paragraph ▾", false, None),
+            control("Font ▾", false, None),
+            control("Size ▾", false, None),
+            control("B", false, None),
+            control("I", false, None),
+            control("U", false, None),
+            control("Link", false, None),
+            control("Image", false, None),
+            control("Table", false, None),
+            Space::with_width(Length::Fill),
+            control("Files", self.left, Some(Message::ToggleLeft)),
+            control("Toolbox", self.right, Some(Message::ToggleRight))
         ]
-        .spacing(4);
+        .spacing(3)
+        .align_y(iced::Alignment::Center);
+        let toolbar = container(toolbar)
+            .padding([3, 5])
+            .width(Length::Fill)
+            .style(|_| surface(PANEL));
+
+        let mut files = column![header("Folder List"), hint("Open documents")].spacing(3);
+        let mut tabs = row![].spacing(2);
+        for (i, doc) in self.documents.iter().enumerate() {
+            let active = self.active == i;
+            let label = format!("<>  {}", doc.title);
+            let item = control(label, active, Some(Message::Select(i)));
+            files = files.push(item.width(Length::Fill));
+            tabs = tabs.push(control(doc.title.as_str(), active, Some(Message::Select(i))));
+        }
+        let left = container(column![
+            container(files).height(Length::Fill),
+            horizontal_line(),
+            row![
+                control("Tag Properties", !self.css, Some(Message::Properties(false))),
+                control("CSS Properties", self.css, Some(Message::Properties(true)))
+            ],
+            horizontal_line(),
+            hint("Inspector unavailable in this preview."),
+            Space::with_height(Length::Fill)
+        ])
+        .width(230)
+        .height(Length::Fill)
+        .style(|_| surface(PANEL));
+
         let editor = text_editor(&self.documents[self.active].content)
-            .on_action(Message::Edit)
-            .height(Length::Fill);
-        let properties =
-            column![text("Properties").size(18), text("Not implemented yet")].spacing(8);
-        root.push(toolbar)
-            .push(
-                row![
-                    container(files).width(180),
-                    column![tabs, editor].spacing(5).width(Length::Fill),
-                    container(properties).width(200)
-                ]
-                .spacing(8)
-                .height(Length::Fill),
-            )
-            .push(text(&self.status).size(13))
-            .into()
+            .font(Font::MONOSPACE)
+            .size(14)
+            .padding(12)
+            .height(Length::Fill)
+            .highlight("html", iced::highlighter::Theme::Base16Ocean)
+            .on_action(Message::Edit);
+        let modes = row![
+            control("Design", false, None),
+            control("Split", false, None),
+            control("Code", true, None),
+            Space::with_width(Length::Fill),
+            text("HTML").size(12).color(rgb(MUTED))
+        ]
+        .align_y(iced::Alignment::Center);
+        let center = column![
+            container(tabs)
+                .padding([3, 5])
+                .width(Length::Fill)
+                .style(|_| surface(PANEL)),
+            horizontal_line(),
+            editor,
+            horizontal_line(),
+            container(modes)
+                .padding([4, 7])
+                .width(Length::Fill)
+                .style(|_| surface(PANEL))
+        ]
+        .width(Length::Fill)
+        .height(Length::Fill);
+
+        let mut tools = column![header("Toolbox"), hint("HTML elements")].spacing(2);
+        for label in [
+            "Paragraph", "Heading", "Hyperlink", "Image", "Table", "Form", "Text input", "Button",
+        ] {
+            tools = tools.push(control(label, false, None).width(Length::Fill));
+        }
+        let right = container(column![
+            container(tools).height(Length::Fill),
+            horizontal_line(),
+            row![
+                control("Apply Styles", !self.styles, Some(Message::Styles(false))),
+                control("Manage Styles", self.styles, Some(Message::Styles(true)))
+            ],
+            horizontal_line(),
+            hint("Stylesheet tools unavailable in this preview."),
+            Space::with_height(Length::Fill)
+        ])
+        .width(220)
+        .height(Length::Fill)
+        .style(|_| surface(PANEL));
+
+        let mut work = row![].spacing(1).height(Length::Fill);
+        if self.left {
+            work = work.push(left);
+        }
+        work = work.push(center);
+        if self.right {
+            work = work.push(right);
+        }
+        let status = row![
+            text(&self.status).size(12).color(rgb(MUTED)),
+            Space::with_width(Length::Fill),
+            text("HTML  |  Development preview").size(12).color(rgb(MUTED))
+        ];
+        let status = container(status)
+            .padding([5, 10])
+            .width(Length::Fill)
+            .style(|_| surface(CHROME));
+        let root = column![
+            menu_bar,
+            horizontal_line(),
+            toolbar,
+            horizontal_line(),
+            work,
+            horizontal_line(),
+            status
+        ]
+        .height(Length::Fill);
+        let base = container(root)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(|_| surface(CANVAS));
+
+        if let Some(i) = self.menu {
+            let mut commands = column![].spacing(1);
+            for &command in websmith_ui::MENUS[i].1 {
+                let item = control(command, false, action(command));
+                commands = commands.push(item.width(Length::Fill));
+            }
+            let dropdown = container(commands)
+                .padding(5)
+                .width(190)
+                .style(|_| container::Style {
+                    border: Border {
+                        color: rgb(0x454b54),
+                        width: 1.0,
+                        radius: 3.0.into(),
+                    },
+                    ..surface(PANEL)
+                });
+            // Anchor to the selected menu using the same approximate text widths.
+            let offset: usize = websmith_ui::MENUS[..i]
+                .iter()
+                .map(|(name, _)| name.len() * 7 + 19)
+                .sum();
+            let overlay = column![
+                Space::with_height(30),
+                row![Space::with_width((offset + 5) as f32), dropdown]
+            ];
+            iced::widget::stack![base, overlay].into()
+        } else {
+            base.into()
+        }
     }
 }
