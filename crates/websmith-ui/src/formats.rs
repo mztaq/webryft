@@ -440,9 +440,11 @@ mod tests {
     #[test]
     fn extensions_are_unique() {
         for (index, format) in FORMATS.iter().enumerate() {
-            assert!(!FORMATS[..index].iter().any(|other| {
-                other.extension.eq_ignore_ascii_case(format.extension)
-            }));
+            assert!(
+                !FORMATS[..index]
+                    .iter()
+                    .any(|other| { other.extension.eq_ignore_ascii_case(format.extension) })
+            );
         }
     }
 }

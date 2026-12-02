@@ -241,12 +241,11 @@ impl Workspace {
             Message::Browse(path) => self.browse(path),
             Message::OpenPath(path) => self.open(path),
             Message::Parent => {
-                if let Some(folder) = &self.folder {
-                    if self.project.as_ref() != Some(folder) {
-                        if let Some(parent) = folder.parent() {
-                            self.browse(parent.to_path_buf());
-                        }
-                    }
+                if let Some(folder) = &self.folder
+                    && self.project.as_ref() != Some(folder)
+                    && let Some(parent) = folder.parent()
+                {
+                    self.browse(parent.to_path_buf());
                 }
             }
             Message::Resume => self.home = false,
@@ -523,7 +522,8 @@ impl Workspace {
     fn create(&mut self, index: usize) {
         let format = &FORMATS[index];
         let title = formats::untitled(format, self.documents.len() + 1);
-        self.documents.push(Document::new(title, format.starter.into(), None));
+        self.documents
+            .push(Document::new(title, format.starter.into(), None));
         self.active = self.documents.len() - 1;
         self.home = false;
         self.status = "New document".into();
@@ -531,9 +531,11 @@ impl Workspace {
 
     fn open(&mut self, path: PathBuf) {
         let path = path.canonicalize().unwrap_or(path);
-        if let Some(index) = self.documents.iter().position(|doc| {
-            doc.path.as_ref() == Some(&path)
-        }) {
+        if let Some(index) = self
+            .documents
+            .iter()
+            .position(|doc| doc.path.as_ref() == Some(&path))
+        {
             self.active = index;
             self.home = false;
             return;
@@ -541,7 +543,8 @@ impl Workspace {
         match local::read_text(&path) {
             Ok(source) => {
                 let title = filename(&path);
-                self.documents.push(Document::new(title, source, Some(path)));
+                self.documents
+                    .push(Document::new(title, source, Some(path)));
                 self.active = self.documents.len() - 1;
                 self.home = false;
                 self.status = "Document opened".into();
@@ -554,19 +557,23 @@ impl Workspace {
         let Some(doc) = self.documents.get(self.active) else {
             return;
         };
-        let path = if as_new || doc.path.is_none() {
-            let dialog = self.dialog().set_file_name(&doc.title);
-            let Some(path) = dialog.save_file() else {
-                return;
-            };
-            path
-        } else {
-            doc.path.clone().expect("existing document path")
+        let path = match (&doc.path, as_new) {
+            (Some(path), false) => path.clone(),
+            _ => {
+                let dialog = self.dialog().set_file_name(&doc.title);
+                let Some(path) = dialog.save_file() else {
+                    return;
+                };
+                path
+            }
         };
         let path = path.canonicalize().unwrap_or(path);
-        if self.documents.iter().enumerate().any(|(index, other)| {
-            index != self.active && other.path.as_ref() == Some(&path)
-        }) {
+        if self
+            .documents
+            .iter()
+            .enumerate()
+            .any(|(index, other)| index != self.active && other.path.as_ref() == Some(&path))
+        {
             self.status = "That file is already open in another tab".into();
             return;
         }

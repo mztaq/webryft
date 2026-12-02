@@ -128,8 +128,7 @@ impl Workspace {
             );
             body = body.push(item.width(Length::Fill));
         }
-        let body = scrollable(container(body).padding(30).width(Length::Fill))
-            .height(Length::Fill);
+        let body = scrollable(container(body).padding(30).width(Length::Fill)).height(Length::Fill);
         let status = container(text(&self.status).size(12).color(rgb(MUTED)))
             .padding([5, 10])
             .width(Length::Fill)

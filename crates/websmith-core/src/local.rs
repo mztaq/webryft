@@ -44,7 +44,10 @@ pub fn entries(folder: &Path) -> io::Result<Vec<Entry>> {
 pub fn read_text(path: &Path) -> io::Result<String> {
     let source = fs::read_to_string(path)?;
     if source.contains('\0') {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "Not a text file"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Not a text file",
+        ));
     }
     Ok(source)
 }
