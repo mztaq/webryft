@@ -2,7 +2,10 @@
 
 pub const MENUS: &[(&str, &[&str])] = &[
     ("File", &["New", "Open", "Save", "Save As", "Exit"]),
-    ("Edit", &["Undo", "Redo", "Cut", "Copy", "Paste", "Preferences"]),
+    (
+        "Edit",
+        &["Undo", "Redo", "Cut", "Copy", "Paste", "Preferences"],
+    ),
     ("View", &["Code", "Split", "Design", "Live"]),
     ("Insert", &["Image", "Hyperlink", "Table", "Form"]),
     ("Modify", &["Properties", "Page Properties"]),

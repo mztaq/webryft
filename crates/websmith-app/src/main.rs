@@ -79,7 +79,8 @@ impl Workspace {
         if let Some(i) = self.menu {
             let mut commands = column![].spacing(4);
             for command in websmith_ui::MENUS[i].1 {
-                commands = commands.push(button(text(*command)).on_press(Message::Command(command)));
+                commands =
+                    commands.push(button(text(*command)).on_press(Message::Command(command)));
             }
             root = root.push(commands);
         }
