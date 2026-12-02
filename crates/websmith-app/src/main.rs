@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use iced::widget::{button, column, container, row, text, text_editor, Space};
+use iced::widget::{Space, button, column, container, row, text, text_editor};
 use iced::{Background, Border, Color, Element, Font, Length, Theme};
 
 fn main() -> iced::Result {
@@ -151,7 +151,11 @@ fn action(command: &str) -> Option<Message> {
 impl Workspace {
     fn update(&mut self, message: Message) {
         if let Message::Menu(i) = &message {
-            self.menu = if self.menu == Some(*i) { None } else { Some(*i) };
+            self.menu = if self.menu == Some(*i) {
+                None
+            } else {
+                Some(*i)
+            };
             return;
         }
         self.menu = None;
@@ -221,13 +225,21 @@ impl Workspace {
             let label = format!("<>  {}", doc.title);
             let item = control(label, active, Some(Message::Select(i)));
             files = files.push(item.width(Length::Fill));
-            tabs = tabs.push(control(doc.title.as_str(), active, Some(Message::Select(i))));
+            tabs = tabs.push(control(
+                doc.title.as_str(),
+                active,
+                Some(Message::Select(i)),
+            ));
         }
         let left = container(column![
             container(files).height(Length::Fill),
             horizontal_line(),
             row![
-                control("Tag Properties", !self.css, Some(Message::Properties(false))),
+                control(
+                    "Tag Properties",
+                    !self.css,
+                    Some(Message::Properties(false))
+                ),
                 control("CSS Properties", self.css, Some(Message::Properties(true)))
             ],
             horizontal_line(),
@@ -271,7 +283,14 @@ impl Workspace {
 
         let mut tools = column![header("Toolbox"), hint("HTML elements")].spacing(2);
         for label in [
-            "Paragraph", "Heading", "Hyperlink", "Image", "Table", "Form", "Text input", "Button",
+            "Paragraph",
+            "Heading",
+            "Hyperlink",
+            "Image",
+            "Table",
+            "Form",
+            "Text input",
+            "Button",
         ] {
             tools = tools.push(control(label, false, None).width(Length::Fill));
         }
@@ -301,7 +320,9 @@ impl Workspace {
         let status = row![
             text(&self.status).size(12).color(rgb(MUTED)),
             Space::with_width(Length::Fill),
-            text("HTML  |  Development preview").size(12).color(rgb(MUTED))
+            text("HTML  |  Development preview")
+                .size(12)
+                .color(rgb(MUTED))
         ];
         let status = container(status)
             .padding([5, 10])
