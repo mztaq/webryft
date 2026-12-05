@@ -451,7 +451,7 @@ fn view(s: &State, _: &mut Cx<State>) -> El {
 }
 
 fn main() {
-    rune::run(AppSpec {
+    rune::run(AppSpec::<State> {
         min_size: Some((950.0, 650.0)),
         scenes: &[("editor", |s| s.create(0)), ("formats", |s| s.all = true)],
         ..AppSpec::new(
