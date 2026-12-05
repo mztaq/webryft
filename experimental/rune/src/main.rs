@@ -80,7 +80,11 @@ impl State {
 
     fn open(&mut self, path: PathBuf) {
         let path = path.canonicalize().unwrap_or(path);
-        if let Some(i) = self.docs.iter().position(|d| d.path.as_ref() == Some(&path)) {
+        if let Some(i) = self
+            .docs
+            .iter()
+            .position(|d| d.path.as_ref() == Some(&path))
+        {
             self.active = i;
             self.home = false;
             return;
@@ -128,10 +132,7 @@ impl State {
         let Some(doc) = self.docs.get(self.active) else {
             return;
         };
-        let Some(path) = rfd::FileDialog::new()
-            .set_file_name(&doc.name)
-            .save_file()
-        else {
+        let Some(path) = rfd::FileDialog::new().set_file_name(&doc.name).save_file() else {
             return;
         };
         let result = std::fs::OpenOptions::new()
@@ -213,7 +214,13 @@ fn card(
         .motion(motion::SNAPPY)
         .transition(Transition::opacity())
         .child(icon(mark, 34.0).color(tint))
-        .child(col().gap(5.0).min_w(0.0).child(label(title)).child(muted(detail)))
+        .child(
+            col()
+                .gap(5.0)
+                .min_w(0.0)
+                .child(label(title))
+                .child(muted(detail)),
+        )
         .on_press(action)
 }
 
@@ -291,7 +298,11 @@ fn home(s: &State) -> El {
                 .child(el().grow(1.0))
                 .child(button(
                     "all-formats",
-                    if s.all { "Popular formats" } else { "All formats" },
+                    if s.all {
+                        "Popular formats"
+                    } else {
+                        "All formats"
+                    },
                     s.all,
                     |s| s.all = !s.all,
                 )),
@@ -410,7 +421,9 @@ fn view(s: &State, _: &mut Cx<State>) -> El {
         .child(el().h(16.0))
         .child(button("new-file", "New file", s.home, |s| s.home = true))
         .child(button("open-file", "Open file", false, State::open_file))
-        .child(button("open-project", "Open project", false, |s| s.project(false)));
+        .child(button("open-project", "Open project", false, |s| {
+            s.project(false)
+        }));
     if !s.docs.is_empty() {
         sidebar = sidebar.child(button("resume", "Editor", !s.home, |s| s.home = false));
     }
@@ -429,14 +442,24 @@ fn view(s: &State, _: &mut Cx<State>) -> El {
     if !s.status.is_empty() {
         main = main.child(row().padding(12.0).child(muted(s.status.clone())));
     }
-    row().w_full().h_full().fill(c("#171a21")).child(sidebar).child(main)
+    row()
+        .w_full()
+        .h_full()
+        .fill(c("#171a21"))
+        .child(sidebar)
+        .child(main)
 }
 
 fn main() {
     rune::run(AppSpec {
         min_size: Some((950.0, 650.0)),
         scenes: &[("editor", |s| s.create(0)), ("formats", |s| s.all = true)],
-        ..AppSpec::new("Websmith Rune Preview", (1320.0, 850.0), State::default, view)
+        ..AppSpec::new(
+            "Websmith Rune Preview",
+            (1320.0, 850.0),
+            State::default,
+            view,
+        )
     });
 }
 
@@ -458,7 +481,12 @@ mod tests {
 
     #[test]
     fn clicking_html_opens_the_editor() {
-        let mut rt = rune::Runtime::new(State::default(), view, (1320.0, 850.0), rune::Env::new(true, 1.0));
+        let mut rt = rune::Runtime::new(
+            State::default(),
+            view,
+            (1320.0, 850.0),
+            rune::Env::new(true, 1.0),
+        );
         rt.frame(0.0);
         let (x, y) = rt.find("format-0").unwrap();
         rt.pointer_down(x, y);
