@@ -9,7 +9,7 @@ not product completion or an unsupported visual-quality score.
   tests and optimized `websmith-app` build passed using the installed Rust 1.96.0.
 - Rune workspace: `scripts/verify-rune.ps1` passed using pinned Rust 1.99.1.
   This runs formatting, all-target compilation, Clippy with warnings denied,
-  nine tests, optimized build, eleven PNG captures and JSON-tree validation.
+  eleven tests, optimized build, eleven PNG captures and JSON-tree validation.
 - No tests were disabled or ignored and no lint suppression was added.
 - All eleven captured trees reported an empty Rune warnings list. The selected
   document tab exposes its selected state in the accessibility tree.
@@ -18,7 +18,8 @@ The application harness covers native menu routing, queued native dialog
 cancellation, source input with app shortcuts, save followed by undo,
 save-and-close cancellation/success, dirty-tab cancellation, stable document
 identity during background saves, external disk conflicts, recovery locking
-and a 10,000-file directory with only a viewport of rows mounted.
+a 10,000-file directory with only a viewport of rows mounted, and palette
+Enter-key behavior in both search and keyboard-focused results.
 
 ## Visual inspection
 

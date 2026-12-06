@@ -816,6 +816,8 @@ fn overlays(s: &State, t: Theme, height: f32) -> Vec<El> {
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     let t = Theme::new(!s.session.light);
     cx.foreground(t.text);
+    cx.press_on_return();
+    cx.tab_into_view();
     cx.focus_ring(2.0, 1.5, t.accent);
     cx.reduced_motion(s.session.reduced_motion || cx.system_reduced_motion());
     let (width, height) = cx.window_size();

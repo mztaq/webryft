@@ -210,3 +210,53 @@ fn save_and_close_cancellation_keeps_the_document_and_success_closes_it() {
     );
     assert!(rt.state.closing.is_none());
 }
+
+#[test]
+fn palette_enter_activates_the_keyboard_focused_result() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.frame(0.0);
+    command(&mut rt, 'p', 1.0);
+    for i in 0..20 {
+        if rt
+            .elements()
+            .iter()
+            .any(|e| e.focused && e.key.as_deref() == Some("command-new-css"))
+        {
+            break;
+        }
+        rt.key(KeyEvent {
+            key: Key::Tab,
+            mods: Mods::default(),
+        });
+        rt.frame(2.0 + i as f64);
+    }
+    assert!(
+        rt.elements()
+            .iter()
+            .any(|e| e.focused && e.key.as_deref() == Some("command-new-css"))
+    );
+    rt.key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods::default(),
+    });
+    rt.frame(30.0);
+    assert_eq!(rt.state.docs.first().map(|d| d.language()), Some("CSS"));
+}
+
+#[test]
+fn palette_search_enter_executes_the_first_matching_command() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.frame(0.0);
+    command(&mut rt, 'p', 1.0);
+    rt.key(KeyEvent {
+        key: Key::Text("stylesheet".into()),
+        mods: Mods::default(),
+    });
+    rt.frame(2.0);
+    rt.key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods::default(),
+    });
+    rt.frame(3.0);
+    assert_eq!(rt.state.docs.first().map(|d| d.language()), Some("CSS"));
+}

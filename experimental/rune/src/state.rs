@@ -621,7 +621,10 @@ impl State {
         if self.closing.is_some() {
             return false;
         }
-        if self.palette && event.key == Key::Enter {
+        if self.palette
+            && event.key == Key::Enter
+            && (tx.focused().is_none() || tx.focus_within("palette-input"))
+        {
             let query = self.palette_query.text.to_lowercase();
             if let Some(command) = crate::commands::COMMANDS
                 .iter()
