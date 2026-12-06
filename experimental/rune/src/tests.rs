@@ -1,0 +1,212 @@
+use crate::state::{CloseIntent, State};
+use rune::{App, AppSpec, Env, Key, KeyEvent, Mods, Runtime};
+use std::time::{Duration, Instant};
+
+fn runtime(size: (f32, f32)) -> Runtime<State> {
+    App::new(AppSpec {
+        init: State::default,
+        ..crate::spec()
+    })
+    .on_key_capture(State::key)
+    .on_close_request(State::close_window)
+    .headless_runtime(size, Env::new(true, 1.0))
+}
+
+fn click(rt: &mut Runtime<State>, key: &str, time: f64) {
+    let (x, y) = rt
+        .find(key)
+        .unwrap_or_else(|| panic!("missing control {key}"));
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(time);
+}
+
+fn await_io(s: &mut State, done: impl Fn(&State) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !done(s) {
+        assert!(Instant::now() < deadline, "I/O timed out: {}", s.status);
+        s.poll(0.0, &mut rune::Tx::default());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn file_tiles_create_documents_and_dirty_close_can_be_cancelled() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.frame(0.0);
+    click(&mut rt, "format-0", 1.0);
+    assert!(!rt.state.home);
+    assert_eq!(rt.state.docs[0].language(), "HTML");
+    rt.state.docs[0].edit.insert("<!-- keep -->");
+    rt.state.create(1);
+    rt.frame(2.0);
+    click(&mut rt, "close-2", 3.0);
+    assert!(rt.state.closing.is_some());
+    click(&mut rt, "cancel-close", 4.0);
+    assert!(rt.state.closing.is_none());
+    assert_eq!(rt.state.docs.len(), 2);
+    assert!(rt.state.docs[0].edit.text.contains("<!-- keep -->"));
+}
+
+#[test]
+fn saving_a_background_tab_preserves_later_edits_and_external_conflicts() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("index.html");
+    let mut s = State::default();
+    s.create(0);
+    let id = s.docs[0].id;
+    let snapshot = s.docs[0].edit.text.clone();
+    s.save_to(id, path.clone());
+    s.docs[0].edit.insert("<!-- later -->");
+    s.create(1);
+    await_io(&mut s, |s| !s.docs[0].saving);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), snapshot);
+    assert!(s.docs[0].dirty());
+    assert!(s.docs[0].edit.text.contains("<!-- later -->"));
+    assert_eq!(s.docs[1].language(), "CSS");
+    std::fs::write(&path, "external").unwrap();
+    s.save_to(id, path.clone());
+    await_io(&mut s, |s| !s.docs[0].saving);
+    assert!(s.error);
+    assert_eq!(std::fs::read_to_string(path).unwrap(), "external");
+}
+
+#[test]
+fn closing_an_earlier_tab_keeps_the_active_document_and_exit_protects_drafts() {
+    let mut s = State::default();
+    s.create(0);
+    s.create(1);
+    s.create(2);
+    let active = s.docs[s.active].id;
+    s.remove(s.docs[0].id);
+    assert_eq!(s.docs[s.active].id, active);
+    s.request_close(CloseIntent::Window);
+    assert!(s.closing.is_some());
+}
+
+#[test]
+fn click_targets_survive_resize_and_light_theme() {
+    for size in [(760.0, 560.0), (1000.0, 700.0), (1600.0, 1000.0)] {
+        let mut rt = runtime(size);
+        rt.state.session.light = true;
+        rt.frame(0.0);
+        assert!(rt.find("format-search").is_some());
+        click(&mut rt, "format-0", 1.0);
+        assert!(rt.find("source-1").is_some());
+        assert!(rt.find("save-document").is_some());
+    }
+}
+
+fn command(rt: &mut Runtime<State>, key: char, time: f64) {
+    rt.key(KeyEvent {
+        key: Key::Command(key),
+        mods: Mods {
+            cmd: true,
+            ctrl: true,
+            ..Default::default()
+        },
+    });
+    rt.frame(time);
+}
+
+#[test]
+fn shortcuts_open_queued_native_dialogs_and_saving_preserves_undo() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("saved.html");
+    let mut rt = runtime((1320.0, 850.0));
+    rt.state.create(0);
+    rt.frame(0.0);
+    click(&mut rt, "source-1", 1.0);
+    command(&mut rt, 'a', 2.0);
+    rt.key(KeyEvent {
+        key: Key::Text("<!-- edited -->".into()),
+        mods: Mods::default(),
+    });
+    rt.frame(3.0);
+    assert!(rt.state.docs[0].edit.text.contains("<!-- edited -->"));
+    command(&mut rt, 's', 4.0);
+    assert!(rt.file_dialog().is_some());
+    rt.resolve_file_dialog(Some(path.clone())).unwrap();
+    rt.frame(5.0);
+    await_io(&mut rt.state, |s| !s.docs[0].saving);
+    assert_eq!(
+        std::fs::read_to_string(path).unwrap(),
+        rt.state.docs[0].edit.text
+    );
+    assert!(!rt.state.docs[0].dirty());
+    click(&mut rt, "source-1", 6.0);
+    command(&mut rt, 'z', 7.0);
+    assert!(
+        rt.state.docs[0].dirty(),
+        "save must preserve editor undo history"
+    );
+    command(&mut rt, 'w', 8.0);
+    assert!(rt.state.closing.is_some());
+}
+
+#[test]
+fn native_open_dialog_cancellation_and_menu_commands_use_actual_routing() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.frame(0.0);
+    click(&mut rt, "open-file", 1.0);
+    assert!(rt.file_dialog().is_some());
+    rt.resolve_file_dialog(None).unwrap();
+    rt.frame(2.0);
+    assert!(rt.state.docs.is_empty());
+    click(&mut rt, "menu-File-trigger", 3.0);
+    click(&mut rt, "command-new-css", 4.0);
+    assert_eq!(rt.state.docs[0].language(), "CSS");
+    assert!(rt.state.menu.is_none());
+}
+
+#[test]
+fn large_directories_mount_only_a_viewport_of_file_rows() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.state.folder = Some("project".into());
+    rt.state.entries = (0..10_000)
+        .map(|i| websmith_core::local::Entry {
+            path: format!("project/file-{i}.html").into(),
+            directory: false,
+        })
+        .collect();
+    rt.frame(0.0);
+    let mounted = rt
+        .elements()
+        .iter()
+        .filter(|e| {
+            e.key
+                .as_deref()
+                .is_some_and(|k| k.starts_with("file-project"))
+        })
+        .count();
+    assert!(
+        mounted > 0 && mounted < rt.state.entries.len() / 10,
+        "mounted {mounted} rows"
+    );
+}
+
+#[test]
+fn save_and_close_cancellation_keeps_the_document_and_success_closes_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("saved.html");
+    let mut rt = runtime((1320.0, 850.0));
+    rt.state.create(0);
+    rt.state.request_close(CloseIntent::Tab(1));
+    rt.frame(0.0);
+    click(&mut rt, "save-close", 1.0);
+    assert!(rt.file_dialog().is_some());
+    rt.resolve_file_dialog(None).unwrap();
+    rt.frame(2.0);
+    assert_eq!(rt.state.docs.len(), 1);
+    assert!(rt.state.closing.is_some());
+    click(&mut rt, "save-close", 3.0);
+    rt.resolve_file_dialog(Some(path.clone())).unwrap();
+    rt.frame(4.0);
+    await_io(&mut rt.state, |s| s.docs.is_empty());
+    assert!(
+        std::fs::read_to_string(path)
+            .unwrap()
+            .contains("<!DOCTYPE html>")
+    );
+    assert!(rt.state.closing.is_none());
+}

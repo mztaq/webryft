@@ -130,7 +130,7 @@ fn toggle(label: &str, message: Message) -> Element<'static, Message> {
 
 impl Workspace {
     pub(super) fn home_view(&self) -> Element<'_, Message> {
-        let brand = row![icons::navigation("brand", 35), text("Websmith").size(25)]
+        let brand = row![icons::navigation("brand", 35), text("Webryft").size(25)]
             .spacing(10)
             .align_y(Alignment::Center);
         let mut sidebar = column![

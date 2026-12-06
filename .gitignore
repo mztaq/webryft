@@ -3,3 +3,6 @@
 *.user
 .idea/
 .vscode/
+.references/
+experimental/rune/target/
+experimental/rune/artifacts/
