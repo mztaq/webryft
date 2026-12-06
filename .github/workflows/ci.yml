@@ -16,7 +16,7 @@ jobs:
       - run: cargo build --release -p websmith-app
       - uses: actions/upload-artifact@v4
         with:
-          name: Websmith-Windows
+          name: Webryft-Legacy-Windows
           path: target/release/websmith-app.exe
       - name: Capture native welcome screen and editor
         shell: pwsh
@@ -26,7 +26,7 @@ jobs:
             $process = Start-Process -FilePath "target/release/websmith-app.exe" -ArgumentList "--capture-$view", "`"$shot`"" -PassThru
             if (-not $process.WaitForExit(60000)) {
               $process.Kill()
-              throw "Websmith screenshot timed out"
+              throw "Webryft-Legacy screenshot timed out"
             }
             if (!(Test-Path $shot)) { throw "Screenshot not produced: $view" }
             $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes($shot))
@@ -36,7 +36,7 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: Websmith-Visual
+          name: Webryft-Legacy-Visual
           path: |
             websmith-home.png
             websmith-editor.png

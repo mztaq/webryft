@@ -3,17 +3,14 @@ on:
   push:
     branches: ["experiment/rune-native"]
   pull_request:
-    paths: ["experimental/rune/**", ".github/workflows/rune-preview.yml"]
+    paths: ["experimental/rune/**", "crates/**", "assets/**", "scripts/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rune-preview.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   preview:
     runs-on: windows-latest
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: experimental/rune
+    timeout-minutes: 60
     env:
       CARGO_NET_GIT_FETCH_WITH_CLI: "true"
     steps:
@@ -25,32 +22,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: experimental/rune
-      - run: cargo fmt -- --check
-      - run: cargo check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-      - run: cargo build --release
-      - name: Render actual Rune screenshots
+      - name: Format, compile, lint, test, release and render Rune
         shell: pwsh
-        run: |
-          $exe = Join-Path $PWD "target/release/websmith-rune.exe"
-          foreach ($scene in @("home", "editor", "formats")) {
-            $arguments = @("--snap", "websmith-$scene.png")
-            if ($scene -ne "home") { $arguments += @("--scene", $scene) }
-            $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -Wait
-            if ($process.ExitCode -ne 0 -or !(Test-Path "websmith-$scene.png")) {
-              throw "Rune render failed: $scene"
-            }
-            $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $PWD "websmith-$scene.png")))
-            for ($i = 0; $i -lt $encoded.Length; $i += 4096) {
-              Write-Output ("RUNE_PNG_" + $scene.ToUpper() + ":" + $encoded.Substring($i, [Math]::Min(4096, $encoded.Length - $i)))
-            }
-          }
+        run: ./scripts/verify-rune.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: Websmith-Rune-Preview
-          path: experimental/rune/target/release/websmith-rune.exe
+          name: Webryft-Rune-Preview
+          path: experimental/rune/target/release/webryft.exe
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: Websmith-Rune-Screenshots
-          path: experimental/rune/websmith-*.png
+          name: Webryft-Rune-Visual
+          path: experimental/rune/artifacts/
