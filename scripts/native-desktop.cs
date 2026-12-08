@@ -70,6 +70,9 @@ public static class WebryftNativeDesktop {
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool GetExitCodeProcess(IntPtr process, out uint code);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool TerminateProcess(IntPtr process, uint code);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern IntPtr CreateMutexW(IntPtr security, bool owner, string name);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool GetKernelObjectSecurity(IntPtr handle, int kind, byte[] data, uint length, out uint required);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool SetKernelObjectSecurity(IntPtr handle, int kind, byte[] data);
 
     private static IntPtr File(string path, uint access, uint disposition) {
         var security = new Security { Length = Marshal.SizeOf(typeof(Security)), Inherit = true };
@@ -97,6 +100,26 @@ public static class WebryftNativeDesktop {
     public static void RestoreStation(byte[] original) {
         int kind = 4;
         if (!SetUserObjectSecurity(GetProcessWindowStation(), ref kind, original)) throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+    private static IntPtr GrantBrowserStartup(string sid, out byte[] original) {
+        // Chromium shares this startup mutex across profiles in a session. The
+        // runner's earlier browser tests create it with their logon SID's ACL.
+        // Hold a handle, grant only the temporary account, then restore its DACL.
+        // See MicrosoftEdge/WebView2Feedback#5811 (ERROR_BUSY / ProcessSingleton).
+        var mutex = CreateMutexW(IntPtr.Zero, false, "Local\\ChromeProcessSingletonStartup!");
+        if (mutex == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+        try {
+            uint required; GetKernelObjectSecurity(mutex, 4, null, 0, out required);
+            if (required == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+            original = new byte[required];
+            if (!GetKernelObjectSecurity(mutex, 4, original, required, out required)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            var descriptor = new RawSecurityDescriptor(original, 0);
+            descriptor.DiscretionaryAcl.InsertAce(descriptor.DiscretionaryAcl.Count,
+                new CommonAce(AceFlags.None, AceQualifier.AccessAllowed, 0x1F0001, new SecurityIdentifier(sid), false, null));
+            var bytes = new byte[descriptor.BinaryLength]; descriptor.GetBinaryForm(bytes, 0);
+            if (!SetKernelObjectSecurity(mutex, 4, bytes)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            return mutex;
+        } catch { CloseHandle(mutex); throw; }
     }
     private static IntPtr UserEnvironment(string directory, string user) {
         var home = Path.Combine(directory, "experimental/rune/target/test-user-data", user);
@@ -162,7 +185,8 @@ public static class WebryftNativeDesktop {
             } finally { LocalFree(descriptor); }
         }
         if (desktop == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot create native test desktop");
-        IntPtr input = IntPtr.Zero, output = IntPtr.Zero, error = IntPtr.Zero, token = IntPtr.Zero, environment = IntPtr.Zero;
+        IntPtr input = IntPtr.Zero, output = IntPtr.Zero, error = IntPtr.Zero, token = IntPtr.Zero, environment = IntPtr.Zero, startupMutex = IntPtr.Zero;
+        byte[] startupSecurity = null;
         var child = new ProcessInfo();
         bool exited = false;
         try {
@@ -184,6 +208,7 @@ public static class WebryftNativeDesktop {
                 if (!GetTokenInformation(token, 20, out elevated, 4, out required)) throw new Win32Exception(Marshal.GetLastWin32Error());
                 if (elevated != 0) throw new InvalidOperationException("Native test account is elevated");
                 Console.WriteLine("Native desktop replay: verified standard test account");
+                startupMutex = GrantBrowserStartup(sid, out startupSecurity);
                 environment = UserEnvironment(directory, user);
                 launched = CreateProcessWithLogonW(user, Environment.MachineName, password, 1, executable, command, 0x400, environment, directory, ref startup, out child);
             }
@@ -208,7 +233,10 @@ public static class WebryftNativeDesktop {
             Close(ref token);
             if (environment != IntPtr.Zero) Marshal.FreeHGlobal(environment);
             Close(ref input); Close(ref output); Close(ref error);
-            CloseDesktop(desktop);
+            try {
+                if (startupMutex != IntPtr.Zero && startupSecurity != null && !SetKernelObjectSecurity(startupMutex, 4, startupSecurity))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot restore browser startup mutex access");
+            } finally { Close(ref startupMutex); CloseDesktop(desktop); }
         }
     }
 }

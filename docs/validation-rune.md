@@ -54,6 +54,10 @@ account for native captures, verifies non-elevation and restores its test access
 grants before removing the account. Local private-desktop replay uses the current
 user's normal-user policy token. These test-only changes retain the browser
 sandbox, native input replay and exact-byte checks.
+The CI account receives a scoped grant for Chromium's shared startup mutex,
+restored after each window, to avoid cross-logon startup permission failures.
+Browser initialization errors identify their stage and failed runs preserve
+browser logs; these diagnostics do not alter authored page behavior.
 
 ![Actual Split workspace](images/rune-webview-split.png)
 ![Actual light Design workspace](images/rune-webview-design-light.png)

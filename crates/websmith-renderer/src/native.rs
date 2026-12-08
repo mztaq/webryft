@@ -158,7 +158,9 @@ impl Host {
                         return Ok(());
                     }
                     if let Err(e) = result {
-                        owner.borrow().emit(Event::Error(e.to_string()));
+                        owner
+                            .borrow()
+                            .emit(Event::Error(format!("Create environment: {e}")));
                         return Ok(());
                     }
                     let Some(env) = env else {
@@ -178,7 +180,9 @@ impl Host {
                                 return Ok(());
                             };
                             if let Err(e) = result {
-                                owner.borrow().emit(Event::Error(e.to_string()));
+                                owner
+                                    .borrow()
+                                    .emit(Event::Error(format!("Create controller: {e}")));
                                 return Ok(());
                             }
                             let Some(controller) = controller else {
@@ -190,7 +194,9 @@ impl Host {
                             }
                             match configure(&owner, &environment, &controller) {
                                 Ok(()) => owner.borrow().emit(Event::Ready),
-                                Err(e) => owner.borrow().emit(Event::Error(e.to_string())),
+                                Err(e) => owner
+                                    .borrow()
+                                    .emit(Event::Error(format!("Configure controller: {e}"))),
                             }
                             Ok(())
                         },
@@ -202,6 +208,12 @@ impl Host {
                 },
             ));
             let data = HSTRING::from(data.as_os_str());
+            if inner.borrow().diagnostics {
+                eprintln!(
+                    "WebView2 profile: parameter {data}, override {:?}",
+                    std::env::var_os("WEBVIEW2_USER_DATA_FOLDER")
+                );
+            }
             CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &data, None, &environment)
                 .map_err(|e| e.to_string())?;
             HOSTS.with(|hosts| hosts.borrow_mut().push(Rc::downgrade(&inner)));

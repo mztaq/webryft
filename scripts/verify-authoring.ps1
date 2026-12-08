@@ -68,9 +68,12 @@ if (!$SkipBrowserTest) {
 
 function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
     $previousProfile = $env:WEBVIEW2_USER_DATA_FOLDER
+    $previousBrowserArguments = $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
     # WebView2 browser processes can outlive their controller briefly. A profile
     # must not be reused by windows on different private desktops.
     $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $project ('target/test-webview-profiles/' + [guid]::NewGuid().ToString('N'))
+    $browserLogPath = Join-Path $env:WEBVIEW2_USER_DATA_FOLDER 'browser.log'
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $previousBrowserArguments + ' --enable-logging --v=1 --log-file="' + $browserLogPath + '"'
     try {
     New-Item -ItemType Directory -Force -Path $env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
     $shot = Join-Path $artifacts "$Name.png"
@@ -135,7 +138,12 @@ function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
     [IO.File]::WriteAllText((Join-Path $artifacts "$Name.stderr.log"), $stderr)
     if ($timedOut) { throw "Native workspace timed out: $Name`n$stdout`n$stderr" }
     if ($code -ne 0 -or $stdout.Contains('rune-script-error') -or $stderr.Contains('Workspace capture:') -or $stderr.Contains('application icon:') -or $stderr.Contains('Native preview error:')) {
-        throw "Native workspace failed: $Name ($code)`n$stdout`n$stderr"
+        $browserLog = ''
+        if (Test-Path -LiteralPath $browserLogPath) {
+            Copy-Item -LiteralPath $browserLogPath -Destination (Join-Path $artifacts "$Name.browser.log")
+            $browserLog = (Get-Content -LiteralPath $browserLogPath -Tail 40) -join "`n"
+        }
+        throw "Native workspace failed: $Name ($code)`n$stdout`n$stderr`n$browserLog"
     }
     if ($Arguments -contains '--window-script' -and !$stdout.Contains('rune-script-done')) {
         throw "Native replay did not finish: $Name`n$stdout`n$stderr"
@@ -146,6 +154,7 @@ function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
     Write-Output "Captured native $Name"
     } finally {
         $env:WEBVIEW2_USER_DATA_FOLDER = $previousProfile
+        $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $previousBrowserArguments
     }
 }
 
