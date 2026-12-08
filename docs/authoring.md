@@ -73,7 +73,8 @@ it never switches the user's input desktop. Reproduce that path locally with
 visible windows. Replay must report completion as well as match the saved bytes.
 The private-desktop child uses a restricted, non-elevated medium-integrity token;
 this avoids [WebView2's elevated custom-desktop broker dependency](https://github.com/MicrosoftEdge/WebView2Feedback/issues/2005).
-It keeps the current user identity and verifies that the token is not elevated.
+It keeps the current user identity, applies Windows' normal-user policy through
+`SaferComputeTokenFromLevel`, and verifies that the token is not elevated.
 Each captured window gets a separate browser data directory under `target/`, using
 Microsoft's documented `WEBVIEW2_USER_DATA_FOLDER` override. Browser profiles are
 excluded from visual artifacts and do not reuse personal browsing data.

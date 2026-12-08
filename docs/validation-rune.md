@@ -47,9 +47,10 @@ offscreen capture succeeded. CI now launches its real native windows on a privat
 Win32 desktop, a path verified locally with the same workflow. Replay completion
 is required explicitly; input and exact-byte assertions are retained.
 The elevated hosted runner then exposed WebView2's documented custom-desktop
-broker limitation (`ERROR_INVALID_WINDOW_HANDLE`). The launcher now disables the
-administrator group for access grants, drops optional privileges and launches
-with medium integrity, asserting that the resulting token is not elevated. This
+broker limitation (`ERROR_INVALID_WINDOW_HANDLE`). The launcher now applies
+Windows' normal-user policy and launches with medium integrity, asserting that
+the resulting token is not elevated. Filtering administrator grants alone left
+the hosted runner's elevation flag set; the assertion caught that configuration. This
 test-only change keeps the browser sandbox and application implementation intact.
 
 ![Actual Split workspace](images/rune-webview-split.png)

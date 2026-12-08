@@ -44,8 +44,9 @@ public static class WebryftNativeDesktop {
         bool inherit, uint flags, IntPtr environment, string directory, ref Startup startup, out ProcessInfo process);
     [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
-    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool CreateRestrictedToken(IntPtr token, uint flags, uint disableCount,
-        [In] SidAttributes[] disable, uint privilegeCount, IntPtr privileges, uint restrictCount, IntPtr restrict, out IntPtr restricted);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool SaferCreateLevel(uint scope, uint level, uint flags, out IntPtr handle, IntPtr reserved);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool SaferComputeTokenFromLevel(IntPtr level, IntPtr original, out IntPtr token, uint flags, IntPtr reserved);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool SaferCloseLevel(IntPtr level);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool ConvertStringSidToSidW(string value, out IntPtr sid);
     [DllImport("advapi32.dll")] private static extern uint GetLengthSid(IntPtr sid);
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool SetTokenInformation(IntPtr token, int kind, IntPtr data, int length);
@@ -69,14 +70,16 @@ public static class WebryftNativeDesktop {
         // Hosted Windows runners are elevated. WebView2 de-elevation needs an
         // Explorer broker on that same desktop (MicrosoftEdge/WebView2Feedback#2005).
         // Run the test as a normal medium-integrity process, retaining its user SID.
-        IntPtr original = IntPtr.Zero, restricted = IntPtr.Zero, admin = IntPtr.Zero, medium = IntPtr.Zero, label = IntPtr.Zero;
+        IntPtr original = IntPtr.Zero, level = IntPtr.Zero, restricted = IntPtr.Zero, medium = IntPtr.Zero, label = IntPtr.Zero;
         try {
             // Assign primary, duplicate, query, adjust default and adjust session ID.
             // Restricted-token handles retain the access granted to the original.
-            if (!OpenProcessToken(GetCurrentProcess(), 0x18B, out original) ||
-                !ConvertStringSidToSidW("S-1-5-32-544", out admin)) throw new Win32Exception(Marshal.GetLastWin32Error());
-            if (!CreateRestrictedToken(original, 1, 1, new[] { new SidAttributes { Sid = admin } }, 0, IntPtr.Zero, 0, IntPtr.Zero, out restricted))
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot restrict native test token");
+            if (!OpenProcessToken(GetCurrentProcess(), 0x18B, out original)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            // Use Windows' normal-user policy to establish a LUA token, including
+            // its elevation state; disabling an admin SID alone retains Full on CI.
+            if (!SaferCreateLevel(1, 0x20000, 1, out level, IntPtr.Zero) ||
+                !SaferComputeTokenFromLevel(level, original, out restricted, 0, IntPtr.Zero))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot create normal-user test token");
             if (!ConvertStringSidToSidW("S-1-16-8192", out medium)) throw new Win32Exception(Marshal.GetLastWin32Error());
             int header = Marshal.SizeOf(typeof(SidAttributes)), sidLength = (int)GetLengthSid(medium);
             label = Marshal.AllocHGlobal(header + sidLength);
@@ -95,7 +98,7 @@ public static class WebryftNativeDesktop {
             return result;
         } finally {
             Close(ref original); Close(ref restricted);
-            if (admin != IntPtr.Zero) LocalFree(admin);
+            if (level != IntPtr.Zero) SaferCloseLevel(level);
             if (medium != IntPtr.Zero) LocalFree(medium);
             if (label != IntPtr.Zero) Marshal.FreeHGlobal(label);
         }
@@ -118,7 +121,7 @@ public static class WebryftNativeDesktop {
             var command = new StringBuilder("\"" + executable + "\" " + arguments);
             token = StandardToken();
             if (!CreateProcessAsUserW(token, executable, command, IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, directory, ref startup, out child))
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot launch native test desktop process");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot launch native test desktop process (" + Marshal.GetLastWin32Error() + ")");
             Close(ref child.Thread);
             Close(ref input); Close(ref output); Close(ref error);
             var wait = WaitForSingleObject(child.Process, timeout);
