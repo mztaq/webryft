@@ -41,6 +41,12 @@ phases failing to advance to GPU readback. Regression tests and the real desktop
 workflow exercise these paths. Capture tooling uses temporary keyed wakes only
 while export is outstanding; ordinary idle editing does not poll for screenshots.
 
+The first CI runs exposed an additional harness issue: the runner desktop could
+prevent a first presented frame, so native replay never started even though
+offscreen capture succeeded. CI now launches its real native windows on a private
+Win32 desktop, a path verified locally with the same workflow. Replay completion
+is required explicitly; input and exact-byte assertions are retained.
+
 ![Actual Split workspace](images/rune-webview-split.png)
 ![Actual light Design workspace](images/rune-webview-design-light.png)
 ![Actual text and CSS authoring result](images/rune-webview-authoring.png)

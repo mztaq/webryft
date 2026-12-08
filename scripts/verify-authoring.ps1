@@ -1,5 +1,9 @@
-param([switch]$SkipBrowserTest, [ValidateSet('All','Split','Light','Compact','Live','Workflow')][string]$CaptureCase='All')
+param([switch]$SkipBrowserTest, [switch]$IsolatedDesktop, [ValidateSet('All','Split','Light','Compact','Live','Workflow')][string]$CaptureCase='All')
 $ErrorActionPreference = 'Stop'
+$privateDesktop = $IsolatedDesktop -or $env:GITHUB_ACTIONS -eq 'true'
+if ($privateDesktop -and -not ('WebryftNativeDesktop' -as [type])) {
+    Add-Type -Path (Join-Path $PSScriptRoot 'native-desktop.cs')
+}
 if (-not ('WebryftCapturePointer' -as [type])) {
     Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;
@@ -7,11 +11,15 @@ public static class WebryftCapturePointer {
     [StructLayout(LayoutKind.Sequential)] public struct Point { public int X; public int Y; }
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int command);
+    [DllImport("user32.dll", SetLastError=true)] public static extern bool SetWindowPos(System.IntPtr window, System.IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);
+    [DllImport("user32.dll")] public static extern bool RedrawWindow(System.IntPtr window, System.IntPtr rectangle, System.IntPtr region, uint flags);
 }
 '@
 }
 $savedPointer = New-Object WebryftCapturePointer+Point
-$restorePointer = [WebryftCapturePointer]::GetCursorPos([ref]$savedPointer)
+$restorePointer = !$privateDesktop -and [WebryftCapturePointer]::GetCursorPos([ref]$savedPointer)
 try {
 if ($restorePointer) { [WebryftCapturePointer]::SetCursorPos(1, 1) | Out-Null }
 $repo = Split-Path -Parent $PSScriptRoot
@@ -26,11 +34,27 @@ if (!$SkipBrowserTest) {
 }
 
 function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
+    $previousProfile = $env:WEBVIEW2_USER_DATA_FOLDER
+    # WebView2 browser processes can outlive their controller briefly. A profile
+    # must not be reused by windows on different private desktops.
+    $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $project ('target/test-webview-profiles/' + [guid]::NewGuid().ToString('N'))
+    try {
+    New-Item -ItemType Directory -Force -Path $env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
     $shot = Join-Path $artifacts "$Name.png"
     if (Test-Path -LiteralPath $shot) { [IO.File]::Delete($shot) }
+    $commandArguments = (($Arguments + @('--capture-workspace', $shot)) | ForEach-Object { '"' + $_ + '"' }) -join ' '
+    if ($privateDesktop) {
+        $stdoutPath = Join-Path $artifacts "$Name.stdout.log"
+        $stderrPath = Join-Path $artifacts "$Name.stderr.log"
+        $result = [WebryftNativeDesktop]::Run($exe, $commandArguments, $repo, $stdoutPath, $stderrPath, 60000)
+        $stdout = [IO.File]::ReadAllText($stdoutPath)
+        $stderr = [IO.File]::ReadAllText($stderrPath)
+        $timedOut = $result.TimedOut
+        $code = $result.ExitCode
+    } else {
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $exe
-    $info.Arguments = (($Arguments + @('--capture-workspace', $shot)) | ForEach-Object { '"' + $_ + '"' }) -join ' '
+    $info.Arguments = $commandArguments
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     # Test the actual visible application; hidden-window occlusion can suspend
@@ -43,22 +67,49 @@ function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
     if (!$process.Start()) { throw "Cannot start native workspace: $Name" }
     $stdoutTask = $process.StandardOutput.ReadToEndAsync()
     $stderrTask = $process.StandardError.ReadToEndAsync()
+    # Rune's native replay starts after a presented frame. A CI desktop may
+    # leave a newly created window covered, although offscreen GPU capture works.
+    # Make this owned test window visible and topmost before replay's first frame;
+    # never bypass the native replay or its exact-byte assertions.
+    $windowWait = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $process.Refresh()
+        $window = $process.MainWindowHandle
+        if ($window -ne [IntPtr]::Zero -or $process.HasExited) { break }
+        Start-Sleep -Milliseconds 50
+    } while ($windowWait.Elapsed.TotalSeconds -lt 8)
+    if ($window -ne [IntPtr]::Zero) {
+        [WebryftCapturePointer]::ShowWindow($window, 9) | Out-Null
+        if (![WebryftCapturePointer]::SetWindowPos($window, [IntPtr](-1), 0, 0, 0, 0, 0x0041)) {
+            $process.Kill()
+            throw "Cannot present native test window: $Name"
+        }
+        [WebryftCapturePointer]::SetForegroundWindow($window) | Out-Null
+        [WebryftCapturePointer]::RedrawWindow($window, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
+    }
     $timedOut = !$process.WaitForExit(60000)
     if ($timedOut) { $process.Kill(); $process.WaitForExit() }
     $stdout = $stdoutTask.GetAwaiter().GetResult()
     $stderr = $stderrTask.GetAwaiter().GetResult()
     $code = $process.ExitCode
     $process.Dispose()
+    }
     [IO.File]::WriteAllText((Join-Path $artifacts "$Name.stdout.log"), $stdout)
     [IO.File]::WriteAllText((Join-Path $artifacts "$Name.stderr.log"), $stderr)
     if ($timedOut) { throw "Native workspace timed out: $Name`n$stdout`n$stderr" }
     if ($code -ne 0 -or $stdout.Contains('rune-script-error') -or $stderr.Contains('Workspace capture:') -or $stderr.Contains('application icon:') -or $stderr.Contains('Native preview error:')) {
         throw "Native workspace failed: $Name ($code)`n$stdout`n$stderr"
     }
+    if ($Arguments -contains '--window-script' -and !$stdout.Contains('rune-script-done')) {
+        throw "Native replay did not finish: $Name`n$stdout`n$stderr"
+    }
     if (!(Test-Path -LiteralPath $shot)) { throw "Missing actual-window capture: $Name" }
     $bytes = [IO.File]::ReadAllBytes($shot)
     if ($bytes.Length -lt 10000 -or $bytes[0] -ne 137 -or $bytes[1] -ne 80) { throw "Invalid workspace PNG: $Name" }
     Write-Output "Captured native $Name"
+    } finally {
+        $env:WEBVIEW2_USER_DATA_FOLDER = $previousProfile
+    }
 }
 
 $fixture = (Resolve-Path -LiteralPath (Join-Path $repo 'tests/fixtures/igcse-site')).Path

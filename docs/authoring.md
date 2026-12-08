@@ -65,6 +65,16 @@ image worker, then reads back the actual Rune GPU frame. Native browser captures
 workspace captures and workflow evidence are written to
 `experimental/rune/artifacts/native` and uploaded by CI.
 
+On GitHub Actions, the native windows run on a private Win32 desktop so a locked
+runner desktop cannot suppress Rune's first presented frame. This uses the same
+executable, native WebView2 controller, Rune input replay and source assertions;
+it never switches the user's input desktop. Reproduce that path locally with
+`scripts/verify-authoring.ps1 -IsolatedDesktop`. Ordinary local verification opens
+visible windows. Replay must report completion as well as match the saved bytes.
+Each captured window gets a separate browser data directory under `target/`, using
+Microsoft's documented `WEBVIEW2_USER_DATA_FOLDER` override. Browser profiles are
+excluded from visual artifacts and do not reuse personal browsing data.
+
 Example (an actual window, isolated from personal history):
 
 ```powershell
