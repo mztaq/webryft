@@ -1,4 +1,4 @@
-# Websmith
+# WebRyft
 
 A free, open-source native visual web development environment written in Rust.
 
