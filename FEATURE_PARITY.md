@@ -19,11 +19,11 @@ This is an initial researched inventory, not an exhaustive menu-by-menu audit.
 | Edit > Undo / Redo / clipboard / selection | Working | Native Rune editor; save preserves undo history |
 | Edit > Preferences | Partial | Persistent light/dark and reduced motion; no complete settings dialog |
 | View > Code | Working | Native syntax colors, line numbers, bracket pairing, indentation and word wrap |
-| View > Design / Split / Live / Inspect | Pending | WebView2 hosting and document synchronization |
+| View > Design / Split / Live / Inspect | Working on Windows, bounded | Real WebView2 canvas; HTML/CSS source synchronization; Live scripts; source/DOM selection; limits in docs/authoring.md |
 | View > Zoom, rulers, guides, visual aids | Pending | Match visual-document controls independently |
 | Insert > headings, paragraph, link, image, table | Partial | Actual HTML insertion at source selection; attribute dialogs pending |
 | Insert > anchors, lists, forms, audio/video, semantic structure | Pending | Source is editable; dedicated tools are not implemented |
-| Format / Modify > text, lists, attributes, page properties | Pending | Source-preserving edits and property controls |
+| Format / Modify > text, lists, attributes, page properties | Partial | Source-preserving leaf text/standard attributes/element CSS; structural list and page-property dialogs pending |
 | Table > rows/columns, merge/split, header, caption, dimensions | Pending | One-cell source insertion only |
 | Find > document/project search and replace | Pending | Format and command search do not count as source search |
 | Tools > validate, accessibility, links, spellcheck, format code | Pending | Diagnostics and fixture coverage |
@@ -31,7 +31,7 @@ This is an initial researched inventory, not an exhaustive menu-by-menu audit.
 | Site > publishing, server settings, sync, reports, import/export | Pending | No network publishing or credential handling implemented |
 | Data View / dynamic page tools | Pending applicability audit | Preserve authored server code; do not bundle legacy proprietary runtimes |
 | Panels > Files / document properties / HTML insertion | Working | Resizable panes; properties pane yields space on narrow windows |
-| Panels > CSS, DOM, assets, snippets, Git, results | Pending | Do not represent document metadata as an element inspector |
+| Panels > CSS, DOM, assets, snippets, Git, results | Partial | Browser DOM search/virtual rows, source selection, attributes, inline CSS and computed styles; external selector designer/assets/Git/results pending |
 | Window > document tabs / panel visibility / resize | Working | Scrolling tabs, dirty indicators, panel controls and keyboard resizing |
 | Window > transactional docking / saved layouts / floating groups | Pending | Split panes alone do not constitute docking parity |
 | Help > offline documentation, shortcuts, about, licenses | Partial | Repository docs and asset notices; in-app help pending |
@@ -69,8 +69,10 @@ copying proprietary assets, legacy runtime implementations or incompatible code.
 
 ## Cambridge IGCSE ICT 0417
 
-Initial mapping to the [2026?2028 syllabus, section 21](https://www.cambridgeinternational.org/Images/697139-2026-2028-syllabus.pdf).
-Source editing is available; end-to-end syllabus tasks are not yet verified.
+Initial mapping to the [2026-2028 syllabus, section 21](https://www.cambridgeinternational.org/Images/697139-2026-2028-syllabus.pdf).
+The original offline fixture and native workflow harness in
+`scripts/verify-authoring.ps1` exercise a bounded authoring task. Full syllabus
+coverage and examination suitability are not claimed.
 
 - [x] Offline editing of standard HTML/CSS and local project files.
 - [x] Preserve authored source, Unicode and relative link text on save.
@@ -81,6 +83,12 @@ Source editing is available; end-to-end syllabus tasks are not yet verified.
 - [ ] Relative/absolute links, bookmarks and email links.
 - [ ] CSS selectors, precedence, typography, colors, spacing and borders.
 - [ ] Browser testing, corrections, evidence screenshots and print output.
+
+Verified native checkpoint: metadata/title and external CSS rendering, image
+intrinsic width, table row/column spans, video controls, heading text/color edits,
+undo/redo and safe save, browser rasterization at 1x/2x, and dark/light evidence
+captures. The broad groups above remain unchecked until their complete task
+coverage, including print output, is implemented.
 
 These checks do not claim Cambridge approval or full examination suitability.
 

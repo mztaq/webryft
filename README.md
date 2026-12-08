@@ -5,12 +5,15 @@ A free, open-source native web development environment written in Rust.
 The `experiment/rune-native` branch develops the primary Rune desktop interface.
 It currently supports local projects, 43 source formats, native code editing,
 safe saving, recovery, recent history, searchable commands, light/dark themes
-and resizable workspace panels. This is a development build; visual HTML/CSS
-editing, WebView2 preview, LSP, terminal, Git and full feature parity are pending.
+and resizable workspace panels. Windows builds offer WebView2 Design, Split
+and Live views, source-preserving text/attribute/CSS edits, element selection,
+DOM inspection and computed styles. Split can preview HTML while editing its
+external CSS. LSP, terminal, Git and full feature parity remain migration gates.
 
 ## Run the native workspace
 
-Install Rust 1.99.1 with rustfmt and Clippy, plus the Windows MSVC build tools.
+Install Rust 1.99.1 with rustfmt and Clippy, the Windows MSVC build tools and
+Microsoft Edge WebView2 Runtime. The runtime must be installed before offline use.
 
 ```powershell
 cargo +1.99.1 run --manifest-path experimental/rune/Cargo.toml
@@ -24,8 +27,10 @@ creation writes ordinary HTML, CSS and JavaScript into an empty local folder.
 powershell -File scripts/verify-rune.ps1
 ```
 
-Validation includes formatting, compilation, Clippy, tests, an optimized build
-and native Rune screenshots/element trees at multiple sizes and display scales.
+Validation includes formatting, compilation, Clippy, tests, an optimized build,
+Rune screenshots/element trees, actual WebView2 browser tests and a scripted
+desktop authoring session. See [authoring workflows](docs/authoring.md) for
+operation, test evidence and current editing limits.
 
 ## Preserved legacy frontend
 

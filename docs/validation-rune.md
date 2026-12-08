@@ -1,63 +1,73 @@
-# Rune workspace validation checkpoint
+# Rune and WebView2 validation checkpoint
 
-Local Windows validation, 2026-12-06. This records a migration checkpoint,
-not product completion or an unsupported visual-quality score.
+Local Windows validation, 2026-12-08. This is a migration checkpoint, not a
+claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 
 ## Automated checks
 
-- Root legacy workspace: formatting, compilation, Clippy with warnings denied,
-  tests and optimized `websmith-app` build passed using the installed Rust 1.96.0.
-- Rune workspace: `scripts/verify-rune.ps1` passed using pinned Rust 1.99.1.
-  This runs formatting, all-target compilation, Clippy with warnings denied,
-  eleven tests, optimized build, eleven PNG captures and JSON-tree validation.
-- No tests were disabled or ignored and no lint suppression was added.
-- All eleven captured trees reported an empty Rune warnings list. The selected
-  document tab exposes its selected state in the accessibility tree.
+- Root workspace: formatting, compilation, Clippy with warnings denied, all ten
+  tests and the preserved `websmith-app` release build passed with Rust 1.99.1.
+- Rune: `scripts/verify-rune.ps1` passed with pinned Rust 1.99.1. It runs
+  formatting, all-target compilation, strict Clippy, eighteen application tests,
+  release, eleven headless PNG/JSON captures and the native authoring verifier.
+- All eleven headless element trees have empty warnings lists. Native screenshots
+  were also captured at 760x560, 1320x850 and 1600x1000 in dark/light themes.
+- Real WebView2 tests verify local CSS/SVG loading, metadata/title, table spans,
+  video controls, source-linked selection, text edits, unsaved stylesheet
+  responses, Live script execution, 200% rasterization and rapid navigation.
+- The actual Rune desktop window replays heading text/color edits, save,
+  undo/redo and all four view switches. The saved HTML matches the expected
+  UTF-8 bytes exactly; the external stylesheet remains byte-for-byte unchanged.
+- No tests are disabled or ignored. Win32/COM unsafe code is isolated in the
+  renderer's private Windows module; the Rune application still forbids it.
 
-The application harness covers native menu routing, queued native dialog
-cancellation, source input with app shortcuts, save followed by undo,
-save-and-close cancellation/success, dirty-tab cancellation, stable document
-identity during background saves, external disk conflicts, recovery locking
-a 10,000-file directory with only a viewport of rows mounted, and palette
-Enter-key behavior in both search and keyboard-focused results.
+The application tests also cover queued native dialog cancellation, dirty-close
+protection, background-save document identity, disk conflicts, recovery locking,
+virtualized large directories and keyboard command-palette activation.
 
-## Visual inspection
+## Visual inspection and corrections
 
-The actual Rune release renderer produced screenshots in dark/light themes,
-at 760×560, 1000×700, 1320×850 and 1600×1000 points, including 2× display scale.
-The welcome, source editor and command palette were inspected. Refinements
-from that inspection increased the code font to 14 points, fixed narrow-sidebar
-footer clipping, constrained palette height with scrolling results and aligned
-the properties line count with the editor's trailing-newline behavior.
+The native release application was compiled, launched and inspected. Captures
+show the actual WebView2 website in Rune's workspace; headless canvas placeholders
+are not used as browser-rendering evidence. Final dark/light, compact, Split and
+post-edit captures were reviewed. Source tabs, controls, inspector fields and
+browser bounds retain the existing design tokens and reduced-motion policy.
 
-![Native dark welcome](images/rune-welcome-dark.png)
-![Native dark editor](images/rune-editor-dark.png)
-![Native light welcome](images/rune-welcome-light.png)
-![Native light editor](images/rune-editor-light.png)
+Corrections found through actual interaction included stale navigation failures,
+old preview requests falling back to disk HTML, selection refreshes replacing
+property drafts/caret selections, startup reads queued before the wake callback,
+unsupported SVG bytes passed to the Windows app-icon API, and idle capture
+phases failing to advance to GPU readback. Regression tests and the real desktop
+workflow exercise these paths. Capture tooling uses temporary keyed wakes only
+while export is outstanding; ordinary idle editing does not poll for screenshots.
 
-## Real-window measurement
+![Actual Split workspace](images/rune-webview-split.png)
+![Actual light Design workspace](images/rune-webview-design-light.png)
+![Actual text and CSS authoring result](images/rune-webview-authoring.png)
 
-`scripts/measure-rune.ps1` launched and closed the actual optimized desktop
-window using isolated preferences. Host: Windows 10.0.26200, 16 logical CPUs.
-After a five-second warmup, one 10.020-second idle sample observed:
+Artifacts are under `experimental/rune/artifacts/`. CI uploads the native
+browser images, workspace images, element trees, workflow logs and evidence JSON.
 
-| Metric | Observation |
-| --- | --- |
-| Native window handle first observed | 180.22 ms |
-| Working set | 80.05 MiB |
-| Private memory | 61.84 MiB |
-| Process CPU used during idle sample | 93.75 ms |
-| CPU as percentage of one logical core | 0.935% |
+## Performance scope
 
-Window-handle creation is not first paint or a cold-cache startup benchmark.
-These numbers are one local sample with no baseline editor comparison. They
-do not establish typing latency, GPU frame pacing, 60–144 Hz behavior or a
-near-zero-idle guarantee. Those remain measurement gates.
+The 2026-12-08 release welcome-window sample observed 80.73 MiB working set,
+62.55 MiB private memory and 234.375 ms of process CPU over 10.019 seconds after
+a five-second warmup (2.339% of one logical CPU). Window-handle creation was
+observed at 124.64 ms on Windows 10.0.26200 with 16 logical CPUs. WebView2 is
+created lazily when a preview opens, so this sample measures the welcome process
+only and excludes browser child processes. It is not a total authoring-workspace
+memory figure, first-paint measurement or cold-start benchmark. The idle sample
+does not demonstrate the near-zero CPU target.
+
+Typing latency, frame pacing, current browser-process memory and comparable
+editor benchmarks remain measurement gates. No 60-144 Hz, near-zero-idle or
+9/10 quality guarantee is inferred from screenshots or this scoped sample.
 
 ## Remaining gates
 
-See FEATURE_PARITY.md and rune-migration.md. WebView2, visual HTML/CSS editing,
-language services, terminal, Git, full docking and complete syllabus task
-coverage remain open. The stable frontend stays available and the PR stays draft.
-CI status must be checked against the exact pushed commit, independently of
-this local validation record.
+See [authoring limits](authoring.md), [feature checklist](../FEATURE_PARITY.md)
+and [migration gates](rune-migration.md). External CSS rule/selector design,
+structural table tools, dynamic Live DOM editing, language services, terminal,
+Git, full docking, printing and exhaustive syllabus coverage remain open.
+The stable frontend remains available and PR #1 stays draft. CI must be checked
+against the exact published head independently of these local results.

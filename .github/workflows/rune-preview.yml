@@ -3,7 +3,7 @@ on:
   push:
     branches: ["experiment/rune-native"]
   pull_request:
-    paths: ["experimental/rune/**", "crates/**", "assets/**", "scripts/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rune-preview.yml"]
+    paths: ["experimental/rune/**", "crates/**", "assets/**", "scripts/**", "tests/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rune-preview.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,9 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: experimental/rune
+          workspaces: |
+            .
+            experimental/rune
       - name: Format, compile, lint, test, release and render Rune
         shell: pwsh
         run: ./scripts/verify-rune.ps1

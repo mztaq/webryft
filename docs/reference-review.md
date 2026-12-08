@@ -14,7 +14,9 @@ The Rune dependency and every Cargo patch remain pinned to
 | [Zed](https://github.com/zed-industries/zed) | UI/theme/workspace boundaries and GPUI animation example | Study semantic tokens and interruption-friendly motion. Independently implement in Rune; do not import GPL application source or GPUI as a dependency. |
 | [Lapce](https://github.com/lapce/lapce) | README; lapce-app document model | Separate documents from views and background language services. LSP remains pending; Rune's editor is used instead of importing another editor. |
 | [Project Phoenix](https://github.com/RoxasYTB/project-phoenix) | README, licensing, native layout reference | Independent client explicitly uses GPUI. No claim is made about the official Discord client's use of Rune. No Discord assets or branding are used. |
-| [WebView2 samples](https://github.com/MicrosoftEdge/WebView2Samples) | Win32 host integration reference and Microsoft Learn | Future document-rendering boundary only; WebView2 is not an application shell. Browser integration remains unimplemented. |
+| [WebView2 samples](https://github.com/MicrosoftEdge/WebView2Samples) | Win32 host integration reference and Microsoft Learn | Asynchronous STA controller, child canvas, request deferrals and exact-origin messages. WebView2 renders authored websites only. |
+| [webview2-rs](https://github.com/wravery/webview2-rs) | MIT binding callbacks, controller and environment examples | Independently implemented a safe host around webview2-com 0.39.1; no production nested message pump. |
+| [html5gum](https://github.com/untitaker/html5gum) | MIT tokenizer, span emitter and raw-text state switching | Byte-ranged HTML edits; no document reserialization or copied parser implementation. |
 | [Devicon](https://github.com/devicons/devicon), [Lucide](https://github.com/lucide-icons/lucide) | Local vector catalogues and licenses | Embed local SVG geometry at build time. Preserve license notices next to vendored assets. |
 
 The linked [video](https://www.youtube.com/watch?v=zgdPbgWaobQ) could be opened

@@ -1,0 +1,117 @@
+param([switch]$SkipBrowserTest, [ValidateSet('All','Split','Light','Compact','Live','Workflow')][string]$CaptureCase='All')
+$ErrorActionPreference = 'Stop'
+if (-not ('WebryftCapturePointer' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class WebryftCapturePointer {
+    [StructLayout(LayoutKind.Sequential)] public struct Point { public int X; public int Y; }
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+}
+'@
+}
+$savedPointer = New-Object WebryftCapturePointer+Point
+$restorePointer = [WebryftCapturePointer]::GetCursorPos([ref]$savedPointer)
+try {
+if ($restorePointer) { [WebryftCapturePointer]::SetCursorPos(1, 1) | Out-Null }
+$repo = Split-Path -Parent $PSScriptRoot
+$project = Join-Path $repo 'experimental/rune'
+$exe = Join-Path $project 'target/release/webryft.exe'
+$artifacts = Join-Path $project 'artifacts/native'
+New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
+
+if (!$SkipBrowserTest) {
+    & cargo +1.99.1 test --manifest-path (Join-Path $repo 'Cargo.toml') --locked -p websmith-html -p websmith-css -p websmith-renderer
+    if ($LASTEXITCODE -ne 0) { throw 'Native browser/source tests failed' }
+}
+
+function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
+    $shot = Join-Path $artifacts "$Name.png"
+    if (Test-Path -LiteralPath $shot) { [IO.File]::Delete($shot) }
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $exe
+    $info.Arguments = (($Arguments + @('--capture-workspace', $shot)) | ForEach-Object { '"' + $_ + '"' }) -join ' '
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    # Test the actual visible application; hidden-window occlusion can suspend
+    # WebView2's compositor and does not represent an interactive authoring window.
+    $info.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Normal
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $info
+    if (!$process.Start()) { throw "Cannot start native workspace: $Name" }
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    $timedOut = !$process.WaitForExit(60000)
+    if ($timedOut) { $process.Kill(); $process.WaitForExit() }
+    $stdout = $stdoutTask.GetAwaiter().GetResult()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
+    $code = $process.ExitCode
+    $process.Dispose()
+    [IO.File]::WriteAllText((Join-Path $artifacts "$Name.stdout.log"), $stdout)
+    [IO.File]::WriteAllText((Join-Path $artifacts "$Name.stderr.log"), $stderr)
+    if ($timedOut) { throw "Native workspace timed out: $Name`n$stdout`n$stderr" }
+    if ($code -ne 0 -or $stdout.Contains('rune-script-error') -or $stderr.Contains('Workspace capture:') -or $stderr.Contains('application icon:') -or $stderr.Contains('Native preview error:')) {
+        throw "Native workspace failed: $Name ($code)`n$stdout`n$stderr"
+    }
+    if (!(Test-Path -LiteralPath $shot)) { throw "Missing actual-window capture: $Name" }
+    $bytes = [IO.File]::ReadAllBytes($shot)
+    if ($bytes.Length -lt 10000 -or $bytes[0] -ne 137 -or $bytes[1] -ne 80) { throw "Invalid workspace PNG: $Name" }
+    Write-Output "Captured native $Name"
+}
+
+$fixture = (Resolve-Path -LiteralPath (Join-Path $repo 'tests/fixtures/igcse-site')).Path
+$common = @('--isolated', '--project', $fixture, '--open', (Join-Path $fixture 'index.html'))
+if ($CaptureCase -in @('All','Split')) { Invoke-Workspace -Name 'workspace-split' -Arguments ($common + @('--view', 'Split', '--select-element', 'headline')) }
+if ($CaptureCase -in @('All','Light')) { Invoke-Workspace -Name 'workspace-design-light' -Arguments ($common + @('--view', 'Design', '--scene', 'light', '--select-element', 'headline', '--size', '1600x1000')) }
+if ($CaptureCase -in @('All','Compact')) { Invoke-Workspace -Name 'workspace-design-compact' -Arguments ($common + @('--view', 'Design', '--size', '760x560', '--select-element', 'headline')) }
+if ($CaptureCase -in @('All','Live')) { Invoke-Workspace -Name 'workspace-live' -Arguments ($common + @('--view', 'Live')) }
+if ($CaptureCase -notin @('All','Workflow')) { return }
+
+# A real Rune window replays actual UI inputs while WebView2 renders the website.
+# Work in a separate copy: original fixtures and user projects are never modified.
+$site = Join-Path $artifacts ('workflow-' + [guid]::NewGuid().ToString('N'))
+Copy-Item -LiteralPath $fixture -Destination $site -Recurse
+$events = @(
+    @{t=5; type='click'; key='mode-Design'},
+    @{t=6; type='click'; key='element-text'},
+    @{t=6.2; type='key'; name='a'; cmd=$true},
+    @{t=6.4; paste='Coastal science & discovery'},
+    @{t=6.8; type='click'; key='apply-text'},
+    @{t=8; type='wheel'; key='properties'; dy=-300},
+    @{t=8.8; type='click'; key='css-value'},
+    @{t=9; type='key'; name='a'; cmd=$true},
+    @{t=9.2; paste='#24685e'},
+    @{t=9.6; type='click'; key='apply-css'},
+    @{t=10.5; type='key'; name='s'; cmd=$true},
+    @{t=11.5; type='click'; key='mode-Code'},
+    @{t=12; type='click'; key='source-1'},
+    @{t=12.2; type='key'; name='z'; cmd=$true},
+    @{t=12.6; type='key'; name='y'; cmd=$true},
+    @{t=13; type='key'; name='s'; cmd=$true},
+    @{t=14; type='click'; key='mode-Split'},
+    @{t=15; type='click'; key='mode-Live'},
+    @{t=16; type='click'; key='mode-Design'},
+    @{t=17; type='wheel'; key='properties'; dy=800},
+    @{t=17.8; type='click'; key='dom-search'},
+    @{t=18; type='key'; name='a'; cmd=$true},
+    @{t=18.2; paste='headline'},
+    @{t=19; type='click'; key='dom-15'}
+)
+$script = Join-Path $artifacts 'authoring-input.json'
+[IO.File]::WriteAllText($script, (ConvertTo-Json -InputObject $events -Depth 5), (New-Object Text.UTF8Encoding($false)))
+Invoke-Workspace -Name 'workspace-authoring' -Arguments @('--isolated', '--project', $site, '--open', (Join-Path $site 'index.html'), '--view', 'Design', '--select-element', 'headline', '--window-script', $script, '--capture-after', '23')
+$original = [IO.File]::ReadAllText((Join-Path $fixture 'index.html'))
+$expected = $original.Replace('A closer look at our coast.', 'Coastal science &amp; discovery').Replace('<h1 id="headline">', '<h1 style="color: #24685e;" id="headline">')
+$saved = [IO.File]::ReadAllBytes((Join-Path $site 'index.html'))
+if ([Convert]::ToBase64String($saved) -cne [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($expected))) { throw 'Actual authoring workflow did not preserve the expected HTML bytes' }
+if ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $site 'styles/site.css'))) -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $fixture 'styles/site.css')))) { throw 'Visual element style changed an unrelated stylesheet' }
+[IO.File]::WriteAllText((Join-Path $artifacts 'workflow-evidence.json'), (ConvertTo-Json @{ sourcePreserved=$true; textEdited=$true; cssEdited=$true; savedAndUndoRedo=$true; views=@('Code','Design','Split','Live'); project=$site }))
+Write-Output 'Native authoring workflow passed: text, CSS, save, undo/redo and all four views'
+} finally {
+    $currentPointer = New-Object WebryftCapturePointer+Point
+    if ($restorePointer -and [WebryftCapturePointer]::GetCursorPos([ref]$currentPointer) -and $currentPointer.X -eq 1 -and $currentPointer.Y -eq 1) {
+        [WebryftCapturePointer]::SetCursorPos($savedPointer.X, $savedPointer.Y) | Out-Null
+    }
+}

@@ -42,3 +42,4 @@ foreach ($case in $matrix) {
     Write-Output "Captured $name"
 }
 Write-Output "Rune validation artifacts: $artifacts"
+& (Join-Path $PSScriptRoot 'verify-authoring.ps1')

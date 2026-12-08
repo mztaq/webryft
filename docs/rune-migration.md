@@ -22,20 +22,27 @@ show Webryft branding; internal legacy crate names are deliberately stable.
   Save As, atomic replacement, disk-conflict checks, BOM/newline preservation.
 - Debounced recovery journal retains edited and last-saved source; exclusive
   writer lock; restoration on startup. Screenshot/tests never use user history.
+- WebView2 native child canvas, Code/Design/Split/Live modes, asynchronous local
+  resources and unsaved HTML/CSS responses. A CSS source tab can retain its HTML
+  preview. Script execution is blocked in Design/Split and enabled in Live.
+- Browser DOM search and virtual rows, source-linked selection, computed styles,
+  standard attribute/leaf-text/element-CSS patches through shared source undo.
+- Original Cambridge-topic fixture and real browser/desktop authoring harness;
+  exact source comparison, native captures and document revision fences.
 
 ## Remaining before replacing the stable frontend
 
 - Complete keyboard and accessibility audit, recovery interruption tests and
   measured large-file limits. Current UTF-8 text limit is 16 MiB. Files that
   cannot be decoded as UTF-8 are rejected rather than silently transcoded.
-- Full document-rendering and visual editing through WebView2. Code mode is
-  functional; Design/Split/Live are not offered as pretend functionality.
-- Source-preserving HTML/CSS transforms, DOM selection, stylesheet designer,
-  visual element properties and complete HTML toolbox dialogs.
+- Full structural HTML transforms, external selector/rule designer, dynamic Live
+  DOM editing and complete HTML toolbox dialogs. See docs/authoring.md for the
+  conservative boundaries of the implemented source-preserving edits.
 - Autocomplete, Emmet, LSP, integrated terminal, Git and project-wide search.
 - Full transactional docking/persisted arrangements, frosted materials and
   additional animation/interaction coverage.
-- Feature-by-feature Expression Web/Dreamweaver audit and Cambridge task fixtures.
+- Feature-by-feature Expression Web/Dreamweaver audit and exhaustive Cambridge
+  task coverage, including print evidence and complete table structure commands.
 - Cold/warm startup, idle CPU/memory, typing and frame timing measurements on
   documented hardware; local visual review; all relevant CI checks on the PR head.
 
