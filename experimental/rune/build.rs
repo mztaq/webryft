@@ -7,6 +7,9 @@ fn main() {
     for (name, file, outline) in [
         ("BRAND", "webryft/brand.svg", false),
         ("CODE", "lucide/code-xml.svg", true),
+        ("DESIGN", "lucide/mouse-pointer-2.svg", true),
+        ("SPLIT", "lucide/columns-2.svg", true),
+        ("LIVE", "lucide/globe.svg", true),
         ("SEARCH", "lucide/search.svg", true),
         ("SUN", "lucide/sun.svg", true),
         ("HOME", "lucide/house.svg", true),

@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod capture;
 mod commands;
 mod icons;
+mod preview;
 mod recovery;
 mod session;
 mod state;
@@ -31,12 +33,25 @@ fn spec() -> AppSpec<State> {
 
 fn main() {
     if let Err(error) =
-        rune::set_app_icon(include_bytes!("../../../assets/icons/webryft/brand.svg").as_slice())
+        rune::set_app_icon(include_bytes!("../../../assets/icons/webryft/app.png").as_slice())
     {
         eprintln!("Webryft application icon: {error}");
     }
-    rune::App::new(spec())
-        .app_id("org.webryft.desktop")
+    let app = rune::App::new(spec());
+    let handle = app.handle();
+    app.app_id("org.webryft.desktop")
+        .on_window(move |window| {
+            // The child is synchronously closed by on_window_released while this
+            // parent is still valid. Only an opaque integer enters the Send queue.
+            if let Ok(parent) = window.with_raw_handle(|h| match h.as_raw() {
+                rune::raw_window_handle::RawWindowHandle::Win32(h) => Some(h.hwnd.get()),
+                _ => None,
+            }) && let Some(parent) = parent
+            {
+                handle.update(move |s, _| s.attach_preview(parent));
+            }
+        })
+        .on_window_released(|_| websmith_renderer::close_all())
         .on_key_capture(State::key)
         .on_close_request(State::close_window)
         .on_quit(State::flush_recovery)

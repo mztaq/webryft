@@ -2,6 +2,7 @@
 use crate::{
     commands::{self, Action, COMMANDS},
     icons,
+    preview::Mode,
     state::{CloseIntent, State, filename},
     theme::{self, Theme},
 };
@@ -564,6 +565,82 @@ fn editor(s: &State, t: Theme, height: f32) -> El {
         icon_button("new-tab", "New HTML file", &icons::PLUS, false, t)
             .on_press(|s: &mut State| s.create(0)),
     );
+    let source = CodeEditor::new(&doc.edit)
+        .style(TextStyle {
+            size: 14.0,
+            ..t.kit().ty.mono
+        })
+        .label(format!("{} source", doc.name))
+        .language(syntax)
+        .height((height - 150.0).max(180.0))
+        .plain()
+        .scroll_bar(true)
+        .wrap(s.wrap)
+        .auto_close_pairs(true)
+        .on_edit(|s: &mut State| &mut s.docs[s.active].edit)
+        .on_change(|s: &mut State, tx| s.source_changed(tx))
+        .build(&t.kit())
+        .key(format!("source-{}", doc.id))
+        .grow(1.0)
+        .min_h(0.0)
+        .min_w(0.0);
+    let canvas_content = if let Some(image) = &s.preview.snapshot {
+        el().w_full().h_full().pixels(image.pixels())
+    } else {
+        col()
+            .grow(1.0)
+            .w_full()
+            .center()
+            .gap(10.0)
+            .child(icon(&icons::CODE, 28.0).color(t.muted))
+            .child(label("Website canvas", t))
+            .child(muted(&s.preview.message, t))
+    };
+    let canvas = col()
+        .key("website-canvas")
+        .w_full()
+        .h_full()
+        .min_w(0.0)
+        .min_h(0.0)
+        .fill(t.canvas)
+        .child(canvas_content)
+        .on_drawn_layout_tx(|s: &mut State, rect, tx| {
+            s.preview_layout(rect, f64::from(tx.scale()));
+            tx.live_only();
+        });
+    let body = if s.preview_index().is_none() || s.preview.mode == Mode::Code {
+        source
+    } else if s.preview.mode == Mode::Split {
+        SplitPane::new(SplitAxis::Horizontal, s.preview.split, source, canvas)
+            .key("source-preview")
+            .on_change(|s: &mut State, ratio| s.preview.split = ratio)
+            .build(&t.kit())
+    } else {
+        canvas
+    };
+    let mut modes = row().gap(2.0).center_y();
+    if s.preview_index().is_some() {
+        for mode in Mode::ALL {
+            let mark = match mode {
+                Mode::Code => &icons::CODE,
+                Mode::Design => &icons::DESIGN,
+                Mode::Split => &icons::SPLIT,
+                Mode::Live => &icons::LIVE,
+            };
+            modes = modes.child(
+                control(
+                    format!("mode-{}", mode.name()),
+                    mode.name(),
+                    mark,
+                    s.preview.mode == mode,
+                    t,
+                )
+                .on_press_tx(move |s: &mut State, tx| commands::execute(s, Action::View(mode), tx)),
+            );
+        }
+    } else {
+        modes = modes.child(muted("Code", t));
+    }
     col()
         .key("editor")
         .w_full()
@@ -580,40 +657,222 @@ fn editor(s: &State, t: Theme, height: f32) -> El {
                 .px(14.0)
                 .gap(8.0)
                 .center_y()
-                .child(icon(&icons::CODE, 14.0).color(t.muted))
-                .child(muted("Code", t))
-                .child(muted("/", t))
-                .child(muted(&doc.name, t))
+                .child(modes)
                 .child(space())
+                .child(
+                    icon_button(
+                        "refresh-preview",
+                        "Refresh website",
+                        &icons::REFRESH,
+                        false,
+                        t,
+                    )
+                    .on_press_tx(|s: &mut State, tx| s.refresh_preview(tx)),
+                )
                 .child(
                     icon_button("save-document", "Save document", &icons::SAVE, false, t)
                         .on_press_tx(|s: &mut State, tx| s.save(false, tx)),
                 ),
         )
+        .child(body.grow(1.0).min_h(0.0).min_w(0.0))
+}
+
+fn authoring_field(
+    s: &State,
+    key: &str,
+    title: &str,
+    edit: fn(&mut State) -> &mut rune::TextEdit,
+    value: &rune::TextEdit,
+    t: Theme,
+) -> El {
+    let _ = s;
+    col().w_full().gap(5.0).child(muted(title, t)).child(
+        rune::text_input(value, theme::BODY)
+            .key(key.to_owned())
+            .label(title.to_owned())
+            .color(t.text)
+            .caret(t.accent, t.selected)
+            .on_edit(edit)
+            .w_full()
+            .h(30.0)
+            .px(8.0)
+            .fill(t.canvas)
+            .border(1.0, t.border)
+            .radius(theme::RADIUS),
+    )
+}
+
+fn dom_key(s: &State, index: usize) -> String {
+    s.preview.dom[index]
+        .source
+        .map_or_else(|| format!("dom-implied-{index}"), |id| format!("dom-{id}"))
+}
+fn dom_row(s: &State, index: usize, t: Theme) -> El {
+    let node = &s.preview.dom[index];
+    let source = node.source;
+    let selected = source.is_some() && source == s.preview.selected;
+    row()
+        .role("treeitem")
+        .label(format!("Select {}", node.name))
+        .focusable(source.is_some())
+        .w_full()
+        .h(26.0)
+        .pl(6.0 + (node.depth as f32 * 9.0).min(48.0))
+        .radius(3.0)
+        .fill(if selected { t.selected } else { t.panel })
+        .hover_fill(t.hover)
+        .motion(theme::MOTION)
         .child(
-            CodeEditor::new(&doc.edit)
-                .style(TextStyle {
-                    size: 14.0,
-                    ..t.kit().ty.mono
-                })
-                .label(format!("{} source", doc.name))
-                .language(syntax)
-                .height((height - 150.0).max(180.0))
-                .plain()
-                .scroll_bar(true)
-                .wrap(s.wrap)
-                .auto_close_pairs(true)
-                .on_edit(|s: &mut State| &mut s.docs[s.active].edit)
-                .on_change(|s: &mut State, _| s.checkpoint_active())
-                .build(&t.kit())
-                .key(format!("source-{}", doc.id))
-                .grow(1.0)
-                .min_h(0.0)
-                .min_w(0.0),
+            text(&node.name)
+                .font(theme::LABEL)
+                .color(if selected { t.accent } else { t.muted }),
         )
+        .on_press(move |s: &mut State| {
+            if let Some(id) = source {
+                s.select_element(id);
+            }
+        })
+}
+
+fn authoring_properties(s: &State, t: Theme) -> El {
+    let p = &s.preview;
+    let mut panel = col()
+        .key("properties")
+        .w_full()
+        .h_full()
+        .min_h(0.0)
+        .padding(12.0)
+        .gap(10.0)
+        .fill(t.panel)
+        .child(muted("DOM INSPECTOR", t));
+    if p.mode == Mode::Live {
+        return panel
+            .child(label("Live website", t))
+            .child(muted("Switch to Design or Split to edit elements.", t));
+    }
+    if let Some(model) = &p.model {
+        panel = panel.child(
+            rune::text_input(&p.dom_query, theme::BODY)
+                .key("dom-search")
+                .label("Find an element")
+                .placeholder("Find element", t.muted)
+                .color(t.text)
+                .caret(t.accent, t.selected)
+                .on_edit(|s: &mut State| &mut s.preview.dom_query)
+                .w_full()
+                .h(28.0)
+                .px(8.0)
+                .fill(t.canvas)
+                .border(1.0, t.border)
+                .radius(theme::RADIUS),
+        );
+        let query = p.dom_query.text.to_lowercase();
+        let indexes: std::sync::Arc<Vec<usize>> = std::sync::Arc::new(
+            p.dom
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| n.name.to_lowercase().contains(&query))
+                .map(|(i, _)| i)
+                .collect(),
+        );
+        let keys = indexes.clone();
+        let nodes = col()
+            .key("virtual-dom")
+            .w_full()
+            .growth(Default::default())
+            .virtual_rows(
+                indexes.len(),
+                26.0,
+                move |s: &State, i| dom_key(s, keys[i]).into(),
+                move |s: &State, i| dom_row(s, indexes[i], t),
+            );
+        panel = panel
+            .child(
+                el().key("dom-tree")
+                    .w_full()
+                    .h(164.0)
+                    .child(nodes)
+                    .scroll(ScrollSpec::default()),
+            )
+            .child(rule(t));
+        if let Some(id) = p.selected
+            && let Some(node) = model.elements.get(id)
+        {
+            panel = panel.child(label(format!("<{}>", node.tag), t));
+            panel = panel
+                .child(authoring_field(
+                    s,
+                    "element-text",
+                    "Text",
+                    |s| &mut s.preview.text,
+                    &p.text,
+                    t,
+                ))
+                .child(
+                    control("apply-text", "Apply text", &icons::CODE, false, t)
+                        .on_press_tx(|s: &mut State, tx| s.apply_text(tx)),
+                )
+                .child(rule(t))
+                .child(authoring_field(
+                    s,
+                    "attribute-name",
+                    "Attribute",
+                    |s| &mut s.preview.attribute,
+                    &p.attribute,
+                    t,
+                ))
+                .child(authoring_field(
+                    s,
+                    "attribute-value",
+                    "Value",
+                    |s| &mut s.preview.value,
+                    &p.value,
+                    t,
+                ))
+                .child(
+                    control("apply-attribute", "Apply attribute", &icons::CODE, false, t)
+                        .on_press_tx(|s: &mut State, tx| s.apply_attribute(tx)),
+                )
+                .child(rule(t))
+                .child(muted("CSS · ELEMENT STYLE", t))
+                .child(authoring_field(
+                    s,
+                    "css-name",
+                    "Property",
+                    |s| &mut s.preview.css_name,
+                    &p.css_name,
+                    t,
+                ))
+                .child(authoring_field(
+                    s,
+                    "css-value",
+                    "CSS value",
+                    |s| &mut s.preview.css_value,
+                    &p.css_value,
+                    t,
+                ))
+                .child(
+                    control("apply-css", "Apply style", &icons::CODE, false, t)
+                        .on_press_tx(|s: &mut State, tx| s.apply_css(tx)),
+                );
+            if !p.computed.is_empty() {
+                panel = panel.child(rule(t)).child(muted("COMPUTED", t));
+                for (name, value) in &p.computed {
+                    panel =
+                        panel.child(col().gap(2.0).child(muted(name, t)).child(label(value, t)));
+                }
+            }
+        } else {
+            panel = panel.child(muted("Select an element in the canvas or tree.", t));
+        }
+    }
+    panel.scroll(ScrollSpec::default())
 }
 
 fn properties(s: &State, t: Theme) -> El {
+    if s.preview.mode != Mode::Code && s.preview_index().is_some() {
+        return authoring_properties(s, t);
+    }
     let doc = &s.docs[s.active];
     let mut panel = col()
         .key("properties")
@@ -814,6 +1073,7 @@ fn overlays(s: &State, t: Theme, height: f32) -> Vec<El> {
 }
 
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
+    s.preview_visibility();
     let t = Theme::new(!s.session.light);
     cx.foreground(t.text);
     cx.press_on_return();
@@ -827,14 +1087,15 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     } else {
         editor(s, t, height)
     };
-    if !home && s.right && width >= 1100.0 {
+    let authoring = !home && s.preview_index().is_some() && s.preview.mode != Mode::Code;
+    if !home && s.right && (width >= 1100.0 || authoring) {
         work = SplitPane::new(SplitAxis::Horizontal, s.right_ratio, work, properties(s, t))
             .key("properties-split")
             .min_sizes(420.0, 200.0)
             .on_change(|s: &mut State, ratio| s.right_ratio = ratio)
             .build(&t.kit());
     }
-    if s.left {
+    if s.left && !(authoring && s.right && width < 1100.0) {
         if home {
             work = row()
                 .w_full()

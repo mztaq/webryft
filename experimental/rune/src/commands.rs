@@ -1,4 +1,5 @@
 //! One command catalogue for menus and the command palette.
+use crate::preview::Mode;
 use crate::state::{CloseIntent, State};
 use rune::Tx;
 
@@ -15,6 +16,7 @@ pub enum Action {
     Undo,
     Redo,
     Home,
+    View(Mode),
     Files,
     Properties,
     Wrap,
@@ -31,6 +33,34 @@ pub struct Command {
 }
 
 pub const COMMANDS: &[Command] = &[
+    Command {
+        id: "view-code",
+        title: "Code view",
+        menu: "View",
+        shortcut: "",
+        action: Action::View(Mode::Code),
+    },
+    Command {
+        id: "view-design",
+        title: "Design view",
+        menu: "View",
+        shortcut: "",
+        action: Action::View(Mode::Design),
+    },
+    Command {
+        id: "view-split",
+        title: "Split view",
+        menu: "View",
+        shortcut: "",
+        action: Action::View(Mode::Split),
+    },
+    Command {
+        id: "view-live",
+        title: "Live view",
+        menu: "View",
+        shortcut: "",
+        action: Action::View(Mode::Live),
+    },
     Command {
         id: "new-project",
         title: "New website…",
@@ -172,6 +202,13 @@ pub fn execute(s: &mut State, action: Action, tx: &mut Tx) {
             }
         }
         Action::Home => s.home = true,
+        Action::View(mode) => {
+            if mode == Mode::Code || s.preview_index().is_some() {
+                s.preview.mode = mode;
+            } else {
+                s.notice("Open an HTML document to preview a website", true);
+            }
+        }
         Action::Files => s.left = !s.left,
         Action::Properties => s.right = !s.right,
         Action::Wrap => s.wrap = !s.wrap,
@@ -184,5 +221,9 @@ pub fn execute(s: &mut State, action: Action, tx: &mut Tx) {
             s.persist_preferences();
         }
     }
-    s.checkpoint_active();
+    if matches!(action, Action::Undo | Action::Redo) {
+        s.source_changed(tx);
+    } else {
+        s.checkpoint_active();
+    }
 }

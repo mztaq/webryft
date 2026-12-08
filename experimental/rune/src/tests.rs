@@ -12,6 +12,33 @@ fn runtime(size: (f32, f32)) -> Runtime<State> {
     .headless_runtime(size, Env::new(true, 1.0))
 }
 
+#[test]
+fn authoring_views_keep_canvas_source_and_inspector_accessible_after_resize() {
+    for size in [(760.0, 560.0), (1320.0, 850.0), (1600.0, 1000.0)] {
+        let mut rt = runtime(size);
+        rt.state.create(0);
+        rt.frame(0.0);
+        for (time, mode) in crate::preview::Mode::ALL.into_iter().enumerate() {
+            click(&mut rt, &format!("mode-{}", mode.name()), time as f64 + 1.0);
+            assert_eq!(rt.state.preview.mode, mode);
+            assert_eq!(
+                rt.find("website-canvas").is_some(),
+                mode != crate::preview::Mode::Code
+            );
+            assert_eq!(
+                rt.find("source-1").is_some(),
+                matches!(
+                    mode,
+                    crate::preview::Mode::Code | crate::preview::Mode::Split
+                )
+            );
+            if mode != crate::preview::Mode::Code {
+                assert!(rt.find("properties").is_some());
+            }
+        }
+    }
+}
+
 fn click(rt: &mut Runtime<State>, key: &str, time: f64) {
     let (x, y) = rt
         .find(key)

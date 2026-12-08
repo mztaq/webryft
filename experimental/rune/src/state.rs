@@ -51,6 +51,8 @@ enum Reply {
 }
 
 pub struct State {
+    pub capture: Option<crate::capture::Capture>,
+    pub preview: crate::preview::Preview,
     pub docs: Vec<Document>,
     pub active: usize,
     pub home: bool,
@@ -88,6 +90,8 @@ impl Default for State {
     fn default() -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
+            capture: None,
+            preview: crate::preview::Preview::default(),
             docs: Vec::new(),
             active: 0,
             home: true,
@@ -124,7 +128,27 @@ impl Default for State {
 }
 
 impl State {
+    pub fn preview_waker(&self) -> Option<Waker> {
+        self.waker.clone()
+    }
     pub fn init() -> Self {
+        let mut state = Self::init_session();
+        state.capture = crate::capture::Capture::from_args();
+        let args: Vec<_> = std::env::args().collect();
+        state.preview.select_on_load = args
+            .windows(2)
+            .find(|a| a[0] == "--select-element")
+            .map(|a| a[1].clone());
+        if let Some(pair) = args.windows(2).find(|a| a[0] == "--view")
+            && let Some(mode) = crate::preview::Mode::ALL
+                .into_iter()
+                .find(|m| m.name().eq_ignore_ascii_case(&pair[1]))
+        {
+            state.preview.mode = mode;
+        }
+        state
+    }
+    fn init_session() -> Self {
         if std::env::args().any(|a| matches!(a.as_str(), "--snap" | "--tree" | "--isolated")) {
             Self::default()
         } else {
@@ -163,6 +187,25 @@ impl State {
             journal.set_waker(waker.clone());
         }
         self.waker = Some(waker);
+        // Launch I/O only after replies can wake the native event loop.
+        let args: Vec<_> = std::env::args().collect();
+        if let Some(pair) = args.windows(2).find(|a| a[0] == "--project") {
+            match PathBuf::from(&pair[1]).canonicalize() {
+                Ok(path) if path.is_dir() => self.browse(path, true),
+                _ => self.notice("Project folder does not exist", true),
+            }
+        }
+        if let Some(pair) = args.windows(2).find(|a| a[0] == "--open") {
+            match PathBuf::from(&pair[1]).canonicalize() {
+                Ok(path) => {
+                    if self.project_root.is_none() {
+                        self.project_root = path.parent().map(Path::to_owned);
+                    }
+                    self.open(path);
+                }
+                Err(e) => self.notice(format!("Open failed: {e}"), true),
+            }
+        }
     }
 
     pub fn checkpoint(&self, id: u64) {
@@ -519,8 +562,9 @@ impl State {
         }
     }
 
-    pub fn poll(&mut self, _: f64, tx: &mut Tx) -> bool {
-        let mut changed = false;
+    pub fn poll(&mut self, now: f64, tx: &mut Tx) -> bool {
+        let capture_changed = self.poll_capture(now, tx);
+        let mut changed = self.poll_preview(now, tx) || capture_changed;
         if let Some(journal) = &self.recovery
             && let Some(error) = journal.error()
         {
