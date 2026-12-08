@@ -47,11 +47,13 @@ offscreen capture succeeded. CI now launches its real native windows on a privat
 Win32 desktop, a path verified locally with the same workflow. Replay completion
 is required explicitly; input and exact-byte assertions are retained.
 The elevated hosted runner then exposed WebView2's documented custom-desktop
-broker limitation (`ERROR_INVALID_WINDOW_HANDLE`). The launcher now applies
-Windows' normal-user policy and launches with medium integrity, asserting that
-the resulting token is not elevated. Filtering administrator grants alone left
-the hosted runner's elevation flag set; the assertion caught that configuration. This
-test-only change keeps the browser sandbox and application implementation intact.
+broker limitation (`ERROR_INVALID_WINDOW_HANDLE`). Filtering and normal-user
+policy tokens still retained the UAC-disabled runner's elevation flag; the
+assertion caught both configurations. Hosted CI now creates a temporary standard
+account for native captures, verifies non-elevation and restores its test access
+grants before removing the account. Local private-desktop replay uses the current
+user's normal-user policy token. These test-only changes retain the browser
+sandbox, native input replay and exact-byte checks.
 
 ![Actual Split workspace](images/rune-webview-split.png)
 ![Actual light Design workspace](images/rune-webview-design-light.png)

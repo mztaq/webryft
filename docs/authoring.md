@@ -71,10 +71,13 @@ executable, native WebView2 controller, Rune input replay and source assertions;
 it never switches the user's input desktop. Reproduce that path locally with
 `scripts/verify-authoring.ps1 -IsolatedDesktop`. Ordinary local verification opens
 visible windows. Replay must report completion as well as match the saved bytes.
-The private-desktop child uses a restricted, non-elevated medium-integrity token;
-this avoids [WebView2's elevated custom-desktop broker dependency](https://github.com/MicrosoftEdge/WebView2Feedback/issues/2005).
-It keeps the current user identity, applies Windows' normal-user policy through
-`SaferComputeTokenFromLevel`, and verifies that the token is not elevated.
+The private-desktop child runs without elevation, avoiding
+[WebView2's elevated custom-desktop broker dependency](https://github.com/MicrosoftEdge/WebView2Feedback/issues/2005).
+Local isolated runs apply Windows' normal-user token policy. Hosted CI creates a
+temporary standard account because its UAC-disabled administrator tokens retain
+an elevation flag even after filtering. It verifies non-elevation, grants that
+account access to test files and the window station, then restores access grants
+and removes the account. Passwords stay in memory and are never command arguments.
 Each captured window gets a separate browser data directory under `target/`, using
 Microsoft's documented `WEBVIEW2_USER_DATA_FOLDER` override. Browser profiles are
 excluded from visual artifacts and do not reuse personal browsing data.

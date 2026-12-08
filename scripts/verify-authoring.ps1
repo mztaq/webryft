@@ -20,6 +20,10 @@ public static class WebryftCapturePointer {
 }
 $savedPointer = New-Object WebryftCapturePointer+Point
 $restorePointer = !$privateDesktop -and [WebryftCapturePointer]::GetCursorPos([ref]$savedPointer)
+$testAccount = $null
+$testPassword = $null
+$stationSecurity = $null
+$accessGrants = @()
 try {
 if ($restorePointer) { [WebryftCapturePointer]::SetCursorPos(1, 1) | Out-Null }
 $repo = Split-Path -Parent $PSScriptRoot
@@ -27,6 +31,35 @@ $project = Join-Path $repo 'experimental/rune'
 $exe = Join-Path $project 'target/release/webryft.exe'
 $artifacts = Join-Path $project 'artifacts/native'
 New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
+
+function Grant-TestAccess([string]$Path, [System.Security.AccessControl.FileSystemRights]$Rights, [bool]$Directory) {
+    $acl = Get-Acl -LiteralPath $Path
+    $script:accessGrants += @{ Path=$Path; Sddl=$acl.GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::Access) }
+    if ($Directory) {
+        $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($testAccount.SID, $Rights, 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+    } else {
+        $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($testAccount.SID, $Rights, 'Allow')
+    }
+    $acl.AddAccessRule($rule)
+    Set-Acl -LiteralPath $Path -AclObject $acl
+}
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    # Hosted Windows runners disable UAC. A filtered administrator token can
+    # retain its elevation flag; use a temporary member of Users instead.
+    $testPassword = [guid]::NewGuid().ToString('N') + 'aA!7'
+    $secret = ConvertTo-SecureString $testPassword -AsPlainText -Force
+    $testAccount = New-LocalUser -Name ('Wryft' + [guid]::NewGuid().ToString('N').Substring(0,10)) -Password $secret -AccountNeverExpires -PasswordNeverExpires
+    Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $testAccount.Name
+    $stationSecurity = [WebryftNativeDesktop]::GrantStation($testAccount.SID.Value)
+    foreach ($relative in @('target/test-webview-profiles','target/test-user-data')) {
+        $directory = Join-Path $project $relative
+        New-Item -ItemType Directory -Force -Path $directory | Out-Null
+        Grant-TestAccess $directory 'Modify' $true
+    }
+    Grant-TestAccess $artifacts 'Modify' $true
+    Grant-TestAccess $exe 'ReadAndExecute' $false
+    Grant-TestAccess (Join-Path $repo 'tests/fixtures/igcse-site') 'ReadAndExecute' $true
+}
 
 if (!$SkipBrowserTest) {
     & cargo +1.99.1 test --manifest-path (Join-Path $repo 'Cargo.toml') --locked -p websmith-html -p websmith-css -p websmith-renderer
@@ -46,7 +79,11 @@ function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
     if ($privateDesktop) {
         $stdoutPath = Join-Path $artifacts "$Name.stdout.log"
         $stderrPath = Join-Path $artifacts "$Name.stderr.log"
-        $result = [WebryftNativeDesktop]::Run($exe, $commandArguments, $repo, $stdoutPath, $stderrPath, 60000)
+        if ($testAccount) {
+            $result = [WebryftNativeDesktop]::RunAsUser($exe, $commandArguments, $repo, $stdoutPath, $stderrPath, 60000, $testAccount.Name, $testPassword, $testAccount.SID.Value)
+        } else {
+            $result = [WebryftNativeDesktop]::Run($exe, $commandArguments, $repo, $stdoutPath, $stderrPath, 60000)
+        }
         $stdout = [IO.File]::ReadAllText($stdoutPath)
         $stderr = [IO.File]::ReadAllText($stderrPath)
         $timedOut = $result.TimedOut
@@ -161,8 +198,20 @@ if ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $site 'styles/s
 [IO.File]::WriteAllText((Join-Path $artifacts 'workflow-evidence.json'), (ConvertTo-Json @{ sourcePreserved=$true; textEdited=$true; cssEdited=$true; savedAndUndoRedo=$true; views=@('Code','Design','Split','Live'); project=$site }))
 Write-Output 'Native authoring workflow passed: text, CSS, save, undo/redo and all four views'
 } finally {
+    $cleanupErrors = @()
+    foreach ($grant in $accessGrants) {
+        try {
+            $acl = Get-Acl -LiteralPath $grant.Path
+            $acl.SetSecurityDescriptorSddlForm($grant.Sddl, [System.Security.AccessControl.AccessControlSections]::Access)
+            Set-Acl -LiteralPath $grant.Path -AclObject $acl
+        } catch { $cleanupErrors += $_.Exception.Message }
+    }
+    try { if ($stationSecurity) { [WebryftNativeDesktop]::RestoreStation($stationSecurity) } } catch { $cleanupErrors += $_.Exception.Message }
+    try { if ($testAccount) { Remove-LocalUser -SID $testAccount.SID } } catch { $cleanupErrors += $_.Exception.Message }
+    $testPassword = $null
     $currentPointer = New-Object WebryftCapturePointer+Point
     if ($restorePointer -and [WebryftCapturePointer]::GetCursorPos([ref]$currentPointer) -and $currentPointer.X -eq 1 -and $currentPointer.Y -eq 1) {
         [WebryftCapturePointer]::SetCursorPos($savedPointer.X, $savedPointer.Y) | Out-Null
     }
+    if ($cleanupErrors.Count) { throw ('Native test cleanup failed: ' + ($cleanupErrors -join '; ')) }
 }
