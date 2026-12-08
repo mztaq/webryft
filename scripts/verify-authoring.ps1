@@ -1,6 +1,6 @@
 param([switch]$SkipBrowserTest, [switch]$IsolatedDesktop, [ValidateSet('All','Split','Light','Compact','Live','Workflow')][string]$CaptureCase='All')
 $ErrorActionPreference = 'Stop'
-$privateDesktop = $IsolatedDesktop -or $env:GITHUB_ACTIONS -eq 'true'
+$privateDesktop = [bool]$IsolatedDesktop
 if ($privateDesktop -and -not ('WebryftNativeDesktop' -as [type])) {
     Add-Type -Path (Join-Path $PSScriptRoot 'native-desktop.cs')
 }
@@ -43,7 +43,7 @@ function Grant-TestAccess([string]$Path, [System.Security.AccessControl.FileSyst
     $acl.AddAccessRule($rule)
     Set-Acl -LiteralPath $Path -AclObject $acl
 }
-if ($env:GITHUB_ACTIONS -eq 'true') {
+if ($privateDesktop -and $env:GITHUB_ACTIONS -eq 'true') {
     # Hosted Windows runners disable UAC. A filtered administrator token can
     # retain its elevation flag; use a temporary member of Users instead.
     $testPassword = [guid]::NewGuid().ToString('N') + 'aA!7'
@@ -69,6 +69,11 @@ if (!$SkipBrowserTest) {
 function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
     $previousProfile = $env:WEBVIEW2_USER_DATA_FOLDER
     $previousBrowserArguments = $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+    $previousCpuFirst = $env:RUNE_CPU_FIRST
+    # Pinned Rune starts window-script's clock from GPU acquisition. Its Auto
+    # policy stays on the CPU on software-only CI, so require the GPU path for
+    # replay. The four non-scripted native captures retain the adaptive default.
+    if ($Arguments -contains '--window-script') { $env:RUNE_CPU_FIRST = 'off' }
     # WebView2 browser processes can outlive their controller briefly. A profile
     # must not be reused by windows on different private desktops.
     $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $project ('target/test-webview-profiles/' + [guid]::NewGuid().ToString('N'))
@@ -155,6 +160,7 @@ function Invoke-Workspace([string]$Name, [string[]]$Arguments) {
     } finally {
         $env:WEBVIEW2_USER_DATA_FOLDER = $previousProfile
         $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $previousBrowserArguments
+        $env:RUNE_CPU_FIRST = $previousCpuFirst
     }
 }
 

@@ -59,6 +59,11 @@ Chromium's startup mutex at medium integrity, verified under impersonation.
 Original access rules and the mutex label are restored after each window.
 Browser initialization errors identify their stage and failed runs preserve
 browser logs; these diagnostics do not alter authored page behavior.
+CI then exposed Rune's CPU-first replay limitation: software-only runners stay
+on the CPU, while this pinned revision starts the replay clock on GPU acquisition.
+Only the scripted native case forces GPU startup. The non-scripted native matrix
+still exercises the adaptive default; replay completion and exact-byte checks
+remain mandatory.
 
 ![Actual Split workspace](images/rune-webview-split.png)
 ![Actual light Design workspace](images/rune-webview-design-light.png)
