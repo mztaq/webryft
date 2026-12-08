@@ -78,8 +78,10 @@ temporary standard account because its UAC-disabled administrator tokens retain
 an elevation flag even after filtering. It verifies non-elevation, grants that
 account access to test files and the window station, then restores access grants
 and removes the account. Passwords stay in memory and are never command arguments.
-The account also receives temporary access to Chromium's shared startup mutex;
-its original permissions are restored after each window. Failed captures retain
+The account also receives temporary access to the session object namespace and
+Chromium's shared startup mutex at medium integrity. The harness verifies those
+permissions while impersonating the account, then restores the original access
+rules and mutex integrity label after each window. Failed captures retain
 browser startup logs with the visual artifacts; profile directories stay excluded.
 Each captured window gets a separate browser data directory under `target/`, using
 Microsoft's documented `WEBVIEW2_USER_DATA_FOLDER` override. Browser profiles are
