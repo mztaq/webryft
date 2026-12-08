@@ -65,29 +65,14 @@ image worker, then reads back the actual Rune GPU frame. Native browser captures
 workspace captures and workflow evidence are written to
 `experimental/rune/artifacts/native` and uploaded by CI.
 
-Native windows normally run on the caller's desktop. The optional private Win32
-desktop path uses the same
-executable, native WebView2 controller, Rune input replay and source assertions;
-it never switches the user's input desktop. Reproduce that path locally with
-`scripts/verify-authoring.ps1 -IsolatedDesktop`. Ordinary local verification opens
-visible windows. Replay must report completion as well as match the saved bytes.
-The private-desktop child runs without elevation, avoiding
-[WebView2's elevated custom-desktop broker dependency](https://github.com/MicrosoftEdge/WebView2Feedback/issues/2005).
-Local isolated runs apply Windows' normal-user token policy. Opt-in isolated CI creates a
-temporary standard account because its UAC-disabled administrator tokens retain
-an elevation flag even after filtering. It verifies non-elevation, grants that
-account access to test files and the window station, then restores access grants
-and removes the account. Passwords stay in memory and are never command arguments.
-The account also receives temporary access to the session object namespace and
-Chromium's shared startup mutex at medium integrity. The harness verifies those
-permissions while impersonating the account, then restores the original access
-rules and mutex integrity label after each window. Failed captures retain
-browser startup logs with the visual artifacts; profile directories stay excluded.
-The scripted case explicitly selects GPU startup (`RUNE_CPU_FIRST=off`) because
-the pinned Rune revision starts native replay's clock on GPU acquisition. Its
-adaptive policy otherwise stays on the CPU on software-only runners. The four
-non-scripted captures keep the default policy; ordinary application startup is
-unchanged and the harness restores the environment after each case.
+Native verification opens real windows on the caller's desktop. Replay must
+report completion as well as match the saved bytes. The scripted case explicitly
+selects GPU startup (`RUNE_CPU_FIRST=off`): the pinned Rune revision starts native
+replay's clock on GPU acquisition, while its adaptive policy stays on the CPU on
+software-only runners. The four non-scripted captures keep the default policy.
+The harness restores the environment after each case and preserves browser logs
+when a native capture fails.
+
 Each captured window gets a separate browser data directory under `target/`, using
 Microsoft's documented `WEBVIEW2_USER_DATA_FOLDER` override. Browser profiles are
 excluded from visual artifacts and do not reuse personal browsing data.

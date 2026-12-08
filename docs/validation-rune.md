@@ -41,29 +41,13 @@ phases failing to advance to GPU readback. Regression tests and the real desktop
 workflow exercise these paths. Capture tooling uses temporary keyed wakes only
 while export is outstanding; ordinary idle editing does not poll for screenshots.
 
-The first CI runs exposed an additional harness issue: the runner desktop could
-prevent a first presented frame, so native replay never started even though
-offscreen capture succeeded. CI now launches its real native windows on a private
-Win32 desktop, a path verified locally with the same workflow. Replay completion
-is required explicitly; input and exact-byte assertions are retained.
-The elevated hosted runner then exposed WebView2's documented custom-desktop
-broker limitation (`ERROR_INVALID_WINDOW_HANDLE`). Filtering and normal-user
-policy tokens still retained the UAC-disabled runner's elevation flag; the
-assertion caught both configurations. Hosted CI now creates a temporary standard
-account for native captures, verifies non-elevation and restores its test access
-grants before removing the account. Local private-desktop replay uses the current
-user's normal-user policy token. These test-only changes retain the browser
-sandbox, native input replay and exact-byte checks.
-The CI account receives scoped access to the session object namespace and
-Chromium's startup mutex at medium integrity, verified under impersonation.
-Original access rules and the mutex label are restored after each window.
-Browser initialization errors identify their stage and failed runs preserve
-browser logs; these diagnostics do not alter authored page behavior.
-CI then exposed Rune's CPU-first replay limitation: software-only runners stay
-on the CPU, while this pinned revision starts the replay clock on GPU acquisition.
-Only the scripted native case forces GPU startup. The non-scripted native matrix
-still exercises the adaptive default; replay completion and exact-byte checks
-remain mandatory.
+CI exposed a native replay startup issue in the pinned Rune revision: software-only
+runners stay on its CPU renderer, while the replay clock starts on GPU acquisition.
+Only the scripted case selects GPU startup; the four other native captures retain
+the adaptive default. Native tests run on the caller's desktop with separate
+browser profiles and require completed replay plus exact saved-source bytes.
+Browser initialization errors identify their stage, and failed captures retain
+browser startup logs. The harness restores its environment after each case.
 
 ![Actual Split workspace](images/rune-webview-split.png)
 ![Actual light Design workspace](images/rune-webview-design-light.png)
@@ -83,7 +67,15 @@ only and excludes browser child processes. It is not a total authoring-workspace
 memory figure, first-paint measurement or cold-start benchmark. The idle sample
 does not demonstrate the near-zero CPU target.
 
-Typing latency, frame pacing, current browser-process memory and comparable
+A separate Split-workspace sample on the original fixture measured 349.18 MiB
+combined private memory across Webryft and six WebView2 processes after a
+five-second warmup. Their summed working sets were 502.73 MiB; this double-counts
+shared pages and is not unique resident memory. No process CPU-counter increase
+was observed during the 10.013-second idle interval. This is one local sample,
+not an idle-CPU guarantee. The process breakdown is retained in
+`experimental/rune/artifacts/authoring-performance.json`.
+
+Typing latency, frame pacing, representative memory workloads and comparable
 editor benchmarks remain measurement gates. No 60-144 Hz, near-zero-idle or
 9/10 quality guarantee is inferred from screenshots or this scoped sample.
 
