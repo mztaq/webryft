@@ -35,6 +35,8 @@ impl Capture {
 impl State {
     pub fn poll_capture(&mut self, now: f64, tx: &mut Tx) -> bool {
         let mut queued_frame = false;
+        let overlay =
+            self.context.is_some() || self.menu.is_some() || self.palette || self.closing.is_some();
         let Some(request) = &mut self.capture else {
             return false;
         };
@@ -53,7 +55,10 @@ impl State {
                 "Workspace capture requesting canvas at {:?}, mode {:?}: {}",
                 self.preview.bounds, self.preview.mode, self.preview.message
             );
-            if self.preview.mode == Mode::Code {
+            // Native browser airspace is hidden while a Rune overlay is open.
+            // Read back that overlay over the last browser pixels instead of
+            // asking the deliberately hidden controller for a new capture.
+            if self.preview.mode == Mode::Code || overlay {
                 request.stage = 3;
             } else if let Some(host) = &self.preview.host {
                 match host.capture() {

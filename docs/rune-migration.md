@@ -10,14 +10,15 @@ show Webryft branding; internal legacy crate names are deliberately stable.
   upstream patches; committed lockfiles for reproducible application builds.
 - Original semantic dark/light palettes and Webryft logo; local Devicon and
   Lucide vectors, shared spring tokens and system/user reduced-motion support.
-- Responsive welcome catalogue, 43 formats, format search and recent history.
+- Minimal Home catalogue, 43 formats, format search and recent history; File owns
+  new/open/project actions, without a duplicate document list or metadata pane.
 - Native queued file/folder/save dialogs; empty-folder static website creation.
 - Background file reads, directory scans and writes. Virtualized directory rows.
 - Rune Kit code editor: syntax colors, line numbers, native selection/clipboard,
   undo/redo, pairing, auto-indent, word wrap and horizontally scrolling tabs.
 - Shared command catalogue for anchored Rune Kit menus and searchable palette.
-- Resizable/collapsible explorer and properties panes, document metadata and
-  insertion of ordinary HTML at the source selection.
+- Resizable/collapsible Files and icon-based Insert/Properties tools. Ordinary
+  HTML insertion at the source caret or visual sibling; native media picker.
 - Stable document IDs, dirty-tab and dirty-window confirmation, no-clobber
   Save As, atomic replacement, disk-conflict checks, BOM/newline preservation.
 - Debounced recovery journal retains edited and last-saved source; exclusive
@@ -25,8 +26,10 @@ show Webryft branding; internal legacy crate names are deliberately stable.
 - WebView2 native child canvas, Code/Design/Split/Live modes, asynchronous local
   resources and unsaved HTML/CSS responses. A CSS source tab can retain its HTML
   preview. Script execution is blocked in Design/Split and enabled in Live.
-- Browser DOM search and virtual rows, source-linked selection, computed styles,
-  standard attribute/leaf-text/element-CSS patches through shared source undo.
+- Direct canvas selection/double-click text editing, native right-click menu,
+  standard attributes/element CSS and balanced duplicate/delete patches through
+  shared source undo. The browser DOM tree is deliberately removed.
+- Offline conservative HTML/CSS indentation and JSON formatting with undo.
 - Original Cambridge-topic fixture and real browser/desktop authoring harness;
   exact source comparison, native captures and document revision fences.
 

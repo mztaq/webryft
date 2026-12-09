@@ -145,15 +145,23 @@ try {
         @{t=14; type='click'; key='mode-Split'},
         @{t=15; type='click'; key='mode-Live'},
         @{t=16; type='click'; key='mode-Design'},
-        @{t=17; type='wheel'; key='properties'; dy=800},
-        @{t=17.8; type='click'; key='dom-search'},
-        @{t=18; type='key'; name='a'; cmd=$true},
-        @{t=18.2; paste='headline'},
-        @{t=19; type='click'; key='dom-15'}
+        @{t=17; type='click'; key='insert-tools'},
+        @{t=17.8; type='click'; key='insert-paragraph'},
+        @{t=19; type='click'; key='mode-Code'},
+        @{t=19.2; type='click'; key='source-1'},
+        @{t=19.4; type='key'; name='z'; cmd=$true},
+        @{t=19.7; type='key'; name='s'; cmd=$true},
+        @{t=20.2; type='click'; key='format-code'},
+        @{t=20.4; type='click'; key='source-1'},
+        @{t=20.6; type='key'; name='z'; cmd=$true},
+        @{t=21; type='key'; name='s'; cmd=$true},
+        @{t=22; type='click'; key='mode-Split'},
+        @{t=23; type='click'; key='mode-Design'},
+        @{t=23.5; type='move'; x=1; y=1}
     )
     $script = Join-Path $artifacts 'authoring-input.json'
     [IO.File]::WriteAllText($script, (ConvertTo-Json -InputObject $events -Depth 5), (New-Object Text.UTF8Encoding($false)))
-    Invoke-Workspace -Name 'workspace-authoring' -Arguments @('--isolated', '--project', $site, '--open', (Join-Path $site 'index.html'), '--view', 'Design', '--select-element', 'headline', '--window-script', $script, '--capture-after', '23')
+    Invoke-Workspace -Name 'workspace-authoring' -Arguments @('--isolated', '--project', $site, '--open', (Join-Path $site 'index.html'), '--view', 'Design', '--select-element', 'headline', '--window-script', $script, '--capture-after', '26')
     $original = [IO.File]::ReadAllText((Join-Path $fixture 'index.html'))
     $expected = $original.Replace('A closer look at our coast.', 'Coastal science &amp; discovery').Replace('<h1 id="headline">', '<h1 style="color: #24685e;" id="headline">')
     $saved = [IO.File]::ReadAllBytes((Join-Path $site 'index.html'))

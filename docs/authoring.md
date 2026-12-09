@@ -7,12 +7,31 @@ visible together; unsaved source changes synchronize after 250 ms of quiet.
 Live enables authored scripts and normal website interaction. Relative pages open
 within the project; user-initiated external links use the system handler.
 
-The inspector shows the browser's DOM, including implied nodes, in virtualized
-rows. Find an element by tag or ID, select it and edit text, an attribute or an
-element CSS declaration. Browser selection also selects its opening source tag.
-Computed values are read from WebView2. Attribute and CSS fields apply explicitly;
+Home is the default empty workspace; no example website opens automatically.
+File contains Home, new-file and project actions. Document tabs are the sole open
+document list; there is no duplicate list, document metadata panel or DOM tree.
+
+Select directly in the website. Double-click simple text to edit it in place,
+or right-click for Edit text, Properties, Edit source, Insert paragraph after,
+Select parent, Duplicate and Delete. The compact Properties tab edits a selected
+element's text, standard attributes and inline CSS. Browser selection also selects
+its opening source tag. CSS field values are read from WebView2. Fields apply explicitly;
 each operation is one source undo transaction. Save uses the existing conflict-
 aware atomic writer. Preview IDs and editing decorations are never saved.
+
+The Insert button opens an icon catalogue; the Insert menu exposes the same
+actions for headings, paragraphs, links, lists, tables, divisions, sections,
+rules, breaks, forms, fields, buttons and local image/audio/video files. Code
+inserts at the caret; Design/Split inserts after the selected element or at the
+end of an explicit body. Media uses the native file picker and relative encoded
+URLs, requires a saved document and files inside its folder, and rejects a
+changed document/selection while the picker was open. Table insertion provides
+a caption and two columns; a custom table grid dialog remains pending.
+
+Format code (toolbar, Edit menu or Alt+Shift+F) reindents HTML/CSS and pretty-prints
+JSON offline as a single undo operation. HTML formatting preserves raw/preformatted
+content, inline spacing, attributes and line endings; it does not rewrite embedded
+JavaScript/CSS or expand minified tags. JavaScript formatting is not implemented.
 
 Open a linked CSS file to edit its source in Split while retaining the last HTML
 canvas. Open stylesheet buffers override disk bytes in the preview. Visual element
@@ -22,7 +41,7 @@ for editing an external stylesheet are not yet implemented. Refresh reloads disk
 assets after changes made outside Webryft.
 
 Use the Properties panel's scroll area to reach all controls in compact windows.
-The explorer yields space to the inspector below 1100 points. Both retain the
+The explorer yields space to the tools below 1100 points. Both retain the
 existing theme and spring tokens; reduced motion follows the user's preference.
 
 ## Source-preservation limits
@@ -31,8 +50,10 @@ existing theme and spring tokens; reduced motion follows the user's preference.
   raw script/style text and ambiguous unclosed elements require Code view.
 - Visual attributes use a supported standard-attribute list. Duplicate attributes
   are rejected. CSS fallbacks with duplicate declarations require source editing.
-- Browser DOM inspection currently reports the first 2000 elements. Dynamic Live
-  DOM inspection and visual editing of script-generated nodes are pending.
+- Structural deletion/duplication requires explicit balanced markup. Document
+  roots and script/style blocks require Code view. Duplication rejects IDs to
+  avoid invalid duplicate identifiers; it never rewrites unrelated source.
+- Dynamic Live DOM editing and visual editing of script-generated nodes are pending.
 - UTF-8 source documents retain the existing 16 MiB limit. Local preview assets
   are limited to 128 MiB each, with at most 64 simultaneous deferred requests.
 - The website is reloaded after source edits; form state and scroll are not a
@@ -45,7 +66,7 @@ existing theme and spring tokens; reduced motion follows the user's preference.
 `scripts/verify-rune.ps1` runs all Rune checks and invokes
 `scripts/verify-authoring.ps1`. The latter runs real WebView2 tests, captures
 actual desktop windows, then replays Rune UI input to edit heading text/color,
-save, undo/redo and switch through all views. It compares the resulting HTML
+save, undo/redo, Insert/Format actions and switch through all views. It compares the resulting HTML
 against an exact expected patch and checks the unrelated stylesheet is unchanged.
 Tests work on temporary copies of the original MIT-licensed fixture in
 `tests/fixtures/igcse-site`; user projects/history are not used.

@@ -1,14 +1,14 @@
 # Rune and WebView2 validation checkpoint
 
-Local Windows validation, 2026-12-08. This is a migration checkpoint, not a
+Local Windows validation, 2026-12-09. This is a migration checkpoint, not a
 claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 
 ## Automated checks
 
-- Root workspace: formatting, compilation, Clippy with warnings denied, all ten
+- Root workspace: formatting, compilation, Clippy with warnings denied, all eleven
   tests and the preserved `websmith-app` release build passed with Rust 1.99.1.
 - Rune: `scripts/verify-rune.ps1` passed with pinned Rust 1.99.1. It runs
-  formatting, all-target compilation, strict Clippy, eighteen application tests,
+  formatting, all-target compilation, strict Clippy, twenty-three application tests,
   release, eleven headless PNG/JSON captures and the native authoring verifier.
 - All eleven headless element trees have empty warnings lists. Native screenshots
   were also captured at 760x560, 1320x850 and 1600x1000 in dark/light themes.
@@ -16,7 +16,7 @@ claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
   video controls, source-linked selection, text edits, unsaved stylesheet
   responses, Live script execution, 200% rasterization and rapid navigation.
 - The actual Rune desktop window replays heading text/color edits, save,
-  undo/redo and all four view switches. The saved HTML matches the expected
+  undo/redo, Insert/Format actions and all four view switches. The saved HTML matches the expected
   UTF-8 bytes exactly; the external stylesheet remains byte-for-byte unchanged.
 - No tests are disabled or ignored. Win32/COM unsafe code is isolated in the
   renderer's private Windows module; the Rune application still forbids it.
@@ -24,6 +24,9 @@ claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 The application tests also cover queued native dialog cancellation, dirty-close
 protection, background-save document identity, disk conflicts, recovery locking,
 virtualized large directories and keyboard command-palette activation.
+New regression coverage includes native media picking, encoded relative URLs,
+stale-picker fencing, source-preserving context deletion/undo, Insert/Format
+undo, raw-content formatting preservation and real WebView2 right-click/edit IPC.
 
 ## Visual inspection and corrections
 
@@ -32,6 +35,19 @@ show the actual WebView2 website in Rune's workspace; headless canvas placeholde
 are not used as browser-rendering evidence. Final dark/light, compact, Split and
 post-edit captures were reviewed. Source tabs, controls, inspector fields and
 browser bounds retain the existing design tokens and reduced-motion policy.
+The user's open Dreamweaver window was inspected as a layout reference. The new
+interface independently implements compact icon Insert/Properties tools and direct
+canvas actions. The duplicate open-document list, file metadata panel, DOM tree,
+footer slogan and routine status/encoding text were removed. Home is empty on
+startup; fixtures are loaded only by explicit test/CLI arguments. Screenshot review
+caught empty explorers wasting space and narrow fields wrapping; explorers now
+appear for open folders and compact property fields scroll on one line.
+The actual native canvas context menu was inspected after delivering Win32
+secondary-button messages to WebView2's render widget. This also caught a capture
+bug: Rune overlays deliberately hide the browser HWND, so overlay captures must
+use retained browser pixels rather than recapture a hidden controller. The
+corrected capture shows the native Rune menu over the website. Desktop pointer
+injection was unreliable in this session; this check used native window messages.
 
 Corrections found through actual interaction included stale navigation failures,
 old preview requests falling back to disk HTML, selection refreshes replacing
@@ -52,6 +68,7 @@ browser startup logs. The harness restores its environment after each case.
 ![Actual Split workspace](images/rune-webview-split.png)
 ![Actual light Design workspace](images/rune-webview-design-light.png)
 ![Actual text and CSS authoring result](images/rune-webview-authoring.png)
+![Actual native canvas context menu](images/rune-webview-context.png)
 
 Artifacts are under `experimental/rune/artifacts/`. CI uploads the native
 browser images, workspace images, element trees, workflow logs and evidence JSON.

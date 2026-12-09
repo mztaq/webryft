@@ -157,6 +157,30 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     };
     let id = selection["id"].as_u64().unwrap() as usize;
     assert_eq!(html.elements[id].attributes["id"], "headline");
+    host.evaluate(21, "document.getElementById('headline').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:120,clientY:80}))").unwrap();
+    let Event::Message(context) = wait(
+        &host,
+        &events,
+        |e| matches!(e, Event::Message(v) if v["operation"] == "context"),
+    ) else {
+        unreachable!()
+    };
+    assert_eq!(context["id"], id);
+    assert_eq!(context["x"], 120);
+    assert_eq!(context["y"], 80);
+    host.edit_text(id, 1).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while evaluate(
+        &host,
+        &events,
+        "document.getElementById('headline').isContentEditable",
+    ) != true
+    {
+        assert!(
+            Instant::now() < deadline,
+            "Context edit command did not reach the real browser"
+        );
+    }
     host.evaluate(3,"(()=>{const e=document.getElementById('headline');e.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));e.textContent='Coastal science & discovery';e.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));})()").unwrap();
     let Event::Message(edit) = wait(
         &host,

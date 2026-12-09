@@ -61,6 +61,8 @@ pub struct State {
     pub palette_query: TextEdit,
     pub palette: bool,
     pub menu: Option<String>,
+    pub context: Option<rune::PointerPress>,
+    pub tools: crate::authoring::ToolPanel,
     pub folder: Option<PathBuf>,
     pub project_root: Option<PathBuf>,
     pub entries: Vec<local::Entry>,
@@ -100,6 +102,8 @@ impl Default for State {
             palette_query: TextEdit::new(""),
             palette: false,
             menu: None,
+            context: None,
+            tools: crate::authoring::ToolPanel::Insert,
             folder: None,
             project_root: None,
             entries: Vec::new(),
@@ -609,7 +613,7 @@ impl State {
                                 session::remember(&mut self.session.recent_projects, path);
                                 self.persist_preferences();
                             }
-                            self.notice("Project ready", false);
+                            self.notice("", false);
                         }
                         Err(e) => self.notice(format!("Folder failed: {e}"), true),
                     }
@@ -681,7 +685,12 @@ impl State {
         if self.palette && !event.is_command('p') {
             return false;
         }
-        if event.is_command('n') {
+        if matches!(&event.key, Key::Text(key) if key.eq_ignore_ascii_case("f"))
+            && event.mods.alt
+            && event.mods.shift
+        {
+            self.format_code(tx);
+        } else if event.is_command('n') {
             self.create(0);
         } else if event.is_command('o') {
             if event.mods.shift {

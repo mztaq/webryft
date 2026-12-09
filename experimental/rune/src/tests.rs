@@ -13,7 +13,7 @@ fn runtime(size: (f32, f32)) -> Runtime<State> {
 }
 
 #[test]
-fn authoring_views_keep_canvas_source_and_inspector_accessible_after_resize() {
+fn authoring_views_keep_canvas_source_and_tools_accessible_after_resize() {
     for size in [(760.0, 560.0), (1320.0, 850.0), (1600.0, 1000.0)] {
         let mut rt = runtime(size);
         rt.state.create(0);
@@ -33,10 +33,56 @@ fn authoring_views_keep_canvas_source_and_inspector_accessible_after_resize() {
                 )
             );
             if mode != crate::preview::Mode::Code {
-                assert!(rt.find("properties").is_some());
+                assert!(rt.find("tools").is_some());
             }
         }
     }
+}
+
+#[test]
+fn compact_workspace_inserts_formats_and_undoes_without_duplicate_metadata() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.state.create(0);
+    rt.frame(0.0);
+    for key in [
+        "open-doc-1",
+        "dom-search",
+        "dom-tree",
+        "document-properties",
+    ] {
+        assert!(rt.find(key).is_none(), "removed UI {key}");
+    }
+    let original = rt.state.docs[0].edit.text.clone();
+    click(&mut rt, "insert-paragraph", 1.0);
+    assert!(rt.state.docs[0].edit.text.contains("<p>Paragraph</p>"));
+    rt.state.docs[0].edit.undo();
+    assert_eq!(rt.state.docs[0].edit.text, original);
+    click(&mut rt, "format-code", 2.0);
+    assert_ne!(rt.state.docs[0].edit.text, original);
+    rt.state.docs[0].edit.undo();
+    assert_eq!(rt.state.docs[0].edit.text, original);
+    assert!(!rt.state.error);
+}
+
+#[test]
+fn native_canvas_context_menu_executes_source_preserving_delete_and_undo() {
+    let mut rt = runtime((1320.0, 850.0));
+    let source =
+        "<!doctype html><!--keep--><html><body><p>Delete me</p><p>Keep me</p></body></html>";
+    rt.state.add("index.html".into(), source.into(), None);
+    rt.state.preview.mode = crate::preview::Mode::Design;
+    rt.state.poll_preview(0.0, &mut rune::Tx::default());
+    rt.state.select_element(2);
+    rt.state.context = Some(rune::PointerPress { x: 600.0, y: 250.0 });
+    rt.frame(0.0);
+    click(&mut rt, "context-delete", 1.0);
+    assert_eq!(
+        rt.state.docs[0].edit.text,
+        source.replace("<p>Delete me</p>", "")
+    );
+    assert!(rt.state.context.is_none());
+    rt.state.docs[0].edit.undo();
+    assert_eq!(rt.state.docs[0].edit.text, source);
 }
 
 fn click(rt: &mut Runtime<State>, key: &str, time: f64) {
@@ -175,7 +221,8 @@ fn shortcuts_open_queued_native_dialogs_and_saving_preserves_undo() {
 fn native_open_dialog_cancellation_and_menu_commands_use_actual_routing() {
     let mut rt = runtime((1320.0, 850.0));
     rt.frame(0.0);
-    click(&mut rt, "open-file", 1.0);
+    click(&mut rt, "menu-File-trigger", 0.5);
+    click(&mut rt, "command-open", 1.0);
     assert!(rt.file_dialog().is_some());
     rt.resolve_file_dialog(None).unwrap();
     rt.frame(2.0);
@@ -184,6 +231,40 @@ fn native_open_dialog_cancellation_and_menu_commands_use_actual_routing() {
     click(&mut rt, "command-new-css", 4.0);
     assert_eq!(rt.state.docs[0].language(), "CSS");
     assert!(rt.state.menu.is_none());
+}
+
+#[test]
+fn insert_media_uses_native_picker_relative_urls_and_document_fencing() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("index.html");
+    let image = directory.path().join("coast & sea.svg");
+    std::fs::write(&path, "<html><body></body></html>").unwrap();
+    std::fs::write(&image, "<svg/>").unwrap();
+    let mut rt = runtime((1320.0, 850.0));
+    rt.state.add(
+        "index.html".into(),
+        std::fs::read_to_string(&path).unwrap(),
+        Some(path.canonicalize().unwrap()),
+    );
+    rt.frame(0.0);
+    click(&mut rt, "insert-image", 1.0);
+    assert!(rt.file_dialog().is_some());
+    rt.resolve_file_dialog(Some(image.clone())).unwrap();
+    rt.frame(2.0);
+    assert!(
+        rt.state.docs[0]
+            .edit
+            .text
+            .contains("src=\"coast%20%26%20sea.svg\"")
+    );
+    rt.state.docs[0].edit.undo();
+    click(&mut rt, "insert-image", 3.0);
+    rt.state.docs[0].edit.insert("<!--changed-->");
+    let changed = rt.state.docs[0].edit.text.clone();
+    rt.resolve_file_dialog(Some(image)).unwrap();
+    rt.frame(4.0);
+    assert_eq!(rt.state.docs[0].edit.text, changed);
+    assert!(rt.state.error);
 }
 
 #[test]

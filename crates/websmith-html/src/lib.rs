@@ -9,6 +9,7 @@ pub struct Element {
     pub parent: Option<usize>,
     pub opening: Range<usize>,
     pub content: Option<Range<usize>>,
+    pub closing: Option<Range<usize>>,
     pub leaf: bool,
 }
 
@@ -84,6 +85,7 @@ impl Html {
                         parent,
                         opening: tag.span.start..tag.span.end,
                         content: None,
+                        closing: None,
                         leaf: true,
                     });
                     if !is_void {
@@ -96,6 +98,7 @@ impl Html {
                         let id = stack[position];
                         if position + 1 == stack.len() {
                             elements[id].content = Some(elements[id].opening.end..tag.span.start);
+                            elements[id].closing = Some(tag.span.start..tag.span.end);
                         }
                         stack.truncate(position);
                     }
@@ -135,6 +138,75 @@ impl Html {
                 .clone()
                 .ok_or("Element has no unambiguous text range")?,
             replacement: escape(value, false),
+        })
+    }
+    /// Only explicit, balanced elements (or void tags) have a safe whole range.
+    pub fn element_range(&self, id: usize) -> Result<Range<usize>, String> {
+        let node = self.elements.get(id).ok_or("Element no longer exists")?;
+        if matches!(
+            node.tag.as_str(),
+            "html" | "head" | "body" | "script" | "style"
+        ) {
+            return Err("Edit this document structure in Code view".into());
+        }
+        let end = if void(&node.tag) {
+            node.opening.end
+        } else {
+            node.closing
+                .as_ref()
+                .ok_or("Element needs an explicit, balanced closing tag")?
+                .end
+        };
+        Ok(node.opening.start..end)
+    }
+    pub fn remove(&self, id: usize) -> Result<Patch, String> {
+        Ok(Patch {
+            range: self.element_range(id)?,
+            replacement: String::new(),
+        })
+    }
+    pub fn duplicate(&self, id: usize) -> Result<Patch, String> {
+        let range = self.element_range(id)?;
+        // Duplicating an ID produces invalid HTML and breaks source-linked selection.
+        if self
+            .elements
+            .iter()
+            .any(|n| range.contains(&n.opening.start) && n.attributes.contains_key("id"))
+        {
+            return Err("Remove or change IDs in Code view before duplicating this element".into());
+        }
+        Ok(Patch {
+            range: range.end..range.end,
+            replacement: self.source[range].to_owned(),
+        })
+    }
+    pub fn insert_after(&self, id: Option<usize>, markup: &str) -> Result<Patch, String> {
+        let point = match id {
+            Some(id)
+                if self
+                    .elements
+                    .get(id)
+                    .is_some_and(|n| n.tag != "body" && n.tag != "html") =>
+            {
+                self.element_range(id)?.end
+            }
+            _ => {
+                self.elements
+                    .iter()
+                    .find(|n| n.tag == "body")
+                    .and_then(|n| n.content.as_ref())
+                    .ok_or("Select an element or add an explicit body in Code view")?
+                    .end
+            }
+        };
+        let newline = if self.source.contains("\r\n") {
+            "\r\n"
+        } else {
+            "\n"
+        };
+        Ok(Patch {
+            range: point..point,
+            replacement: format!("{newline}{}{newline}", markup.replace('\n', newline)),
         })
     }
     pub fn attribute(&self, id: usize, name: &str, value: &str) -> Result<Patch, String> {
@@ -262,5 +334,27 @@ mod tests {
         assert!(html.text(0, "loss").is_err());
         assert!(html.attribute(2, "alt", "c").is_err());
         assert!(Html::parse("<p><em>x</p>").text(0, "loss").is_err());
+    }
+    #[test]
+    fn structural_patches_preserve_siblings_comments_and_raw_source() {
+        let source = "<!--keep--><html><body><p class = 'a'>One <b>two</b></p><img src='x'><script>x='<p>'</script></body></html>";
+        let html = Html::parse(source);
+        assert_eq!(
+            apply(source, html.remove(2).unwrap()),
+            source.replace("<p class = 'a'>One <b>two</b></p>", "")
+        );
+        assert_eq!(
+            apply(source, html.duplicate(4).unwrap()),
+            source.replace("<img src='x'>", "<img src='x'><img src='x'>")
+        );
+        assert_eq!(
+            apply(source, html.insert_after(Some(4), "<hr>").unwrap()),
+            source.replace("<img src='x'>", "<img src='x'>\n<hr>\n")
+        );
+        assert!(html.remove(1).is_err());
+        assert!(html.remove(5).is_err());
+        assert!(Html::parse("<p>unclosed").remove(0).is_err());
+        assert!(Html::parse("<p><b>x</p>").remove(0).is_err());
+        assert!(Html::parse("<p id='unique'>x</p>").duplicate(0).is_err());
     }
 }

@@ -6,9 +6,11 @@ The `experiment/rune-native` branch develops the primary Rune desktop interface.
 It currently supports local projects, 43 source formats, native code editing,
 safe saving, recovery, recent history, searchable commands, light/dark themes
 and resizable workspace panels. Windows builds offer WebView2 Design, Split
-and Live views, source-preserving text/attribute/CSS edits, element selection,
-DOM inspection and computed styles. Split can preview HTML while editing its
-external CSS. LSP, terminal, Git and full feature parity remain migration gates.
+and Live views, source-preserving text/attribute/CSS edits, direct canvas selection,
+double-click text editing and right-click element actions. Compact icon Insert
+tools add standard HTML and local media; Format code supports HTML/CSS/JSON.
+Split can preview HTML while editing its external CSS. Home opens without an
+example site. LSP, terminal, Git and full feature parity remain migration gates.
 
 ## Run the native workspace
 

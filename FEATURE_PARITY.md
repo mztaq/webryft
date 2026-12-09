@@ -21,17 +21,19 @@ This is an initial researched inventory, not an exhaustive menu-by-menu audit.
 | View > Code | Working | Native syntax colors, line numbers, bracket pairing, indentation and word wrap |
 | View > Design / Split / Live / Inspect | Working on Windows, bounded | Real WebView2 canvas; HTML/CSS source synchronization; Live scripts; source/DOM selection; limits in docs/authoring.md |
 | View > Zoom, rulers, guides, visual aids | Pending | Match visual-document controls independently |
-| Insert > headings, paragraph, link, image, table | Partial | Actual HTML insertion at source selection; attribute dialogs pending |
-| Insert > anchors, lists, forms, audio/video, semantic structure | Pending | Source is editable; dedicated tools are not implemented |
+| Insert > headings, paragraph, link, image, table | Working, bounded | Shared icon panel/menu; source caret or visual sibling insertion; native local-media picker; custom table/link dialogs pending |
+| Insert > anchors, lists, forms, audio/video, semantic structure | Partial | Lists, email links, div/section, breaks, rules, forms/inputs/buttons and local audio/video; dedicated anchor and form-design dialogs pending |
+| Canvas > right-click actions | Working, bounded | Direct text edit, source, properties, insert, parent selection, duplicate/delete; balanced source patches and undo; duplicate IDs rejected |
 | Format / Modify > text, lists, attributes, page properties | Partial | Source-preserving leaf text/standard attributes/element CSS; structural list and page-property dialogs pending |
-| Table > rows/columns, merge/split, header, caption, dimensions | Pending | One-cell source insertion only |
+| Table > rows/columns, merge/split, header, caption, dimensions | Pending | Two-column table insertion with caption/header; structural table commands pending |
 | Find > document/project search and replace | Pending | Format and command search do not count as source search |
-| Tools > validate, accessibility, links, spellcheck, format code | Pending | Diagnostics and fixture coverage |
+| Edit > Format code | Partial | Offline HTML/CSS reindent and JSON pretty print, one undo group; raw/embedded content preserved; JavaScript/minified markup formatting pending |
+| Tools > validate, accessibility, links, spellcheck | Pending | Diagnostics and fixture coverage |
 | Site > local folders | Partial | Virtual directory rows and parent navigation; create/rename/delete file operations pending |
 | Site > publishing, server settings, sync, reports, import/export | Pending | No network publishing or credential handling implemented |
 | Data View / dynamic page tools | Pending applicability audit | Preserve authored server code; do not bundle legacy proprietary runtimes |
-| Panels > Files / document properties / HTML insertion | Working | Resizable panes; properties pane yields space on narrow windows |
-| Panels > CSS, DOM, assets, snippets, Git, results | Partial | Browser DOM search/virtual rows, source selection, attributes, inline CSS and computed styles; external selector designer/assets/Git/results pending |
+| Panels > Files / Insert / element properties | Working | Compact icon tools, resizable panes; duplicate document lists and file metadata removed |
+| Panels > CSS, DOM, assets, snippets, Git, results | Partial | Direct canvas source selection, attributes and inline CSS; DOM tree deliberately removed; external selector designer/assets/Git/results pending |
 | Window > document tabs / panel visibility / resize | Working | Scrolling tabs, dirty indicators, panel controls and keyboard resizing |
 | Window > transactional docking / saved layouts / floating groups | Pending | Split panes alone do not constitute docking parity |
 | Help > offline documentation, shortcuts, about, licenses | Partial | Repository docs and asset notices; in-app help pending |

@@ -16,6 +16,9 @@ pub enum Action {
     Undo,
     Redo,
     Home,
+    Formats,
+    Insert,
+    Format,
     View(Mode),
     Files,
     Properties,
@@ -133,10 +136,31 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: "home",
-        title: "Welcome",
-        menu: "View",
+        title: "Home",
+        menu: "File",
         shortcut: "",
         action: Action::Home,
+    },
+    Command {
+        id: "formats",
+        title: "New file…",
+        menu: "File",
+        shortcut: "",
+        action: Action::Formats,
+    },
+    Command {
+        id: "format-code",
+        title: "Format code",
+        menu: "Edit",
+        shortcut: "Alt+Shift+F",
+        action: Action::Format,
+    },
+    Command {
+        id: "insert-panel",
+        title: "Insert",
+        menu: "View",
+        shortcut: "",
+        action: Action::Insert,
     },
     Command {
         id: "files",
@@ -147,7 +171,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: "properties",
-        title: "Toggle document properties",
+        title: "Element properties",
         menu: "View",
         shortcut: "",
         action: Action::Properties,
@@ -178,6 +202,7 @@ pub const COMMANDS: &[Command] = &[
 pub fn execute(s: &mut State, action: Action, tx: &mut Tx) {
     s.palette = false;
     s.menu = None;
+    s.context = None;
     match action {
         Action::Site => s.new_project(tx),
         Action::Html => s.create(0),
@@ -202,6 +227,16 @@ pub fn execute(s: &mut State, action: Action, tx: &mut Tx) {
             }
         }
         Action::Home => s.home = true,
+        Action::Formats => {
+            s.home = true;
+            s.all = true;
+            tx.focus("format-search", false);
+        }
+        Action::Insert => {
+            s.tools = crate::authoring::ToolPanel::Insert;
+            s.right = true;
+        }
+        Action::Format => s.format_code(tx),
         Action::View(mode) => {
             if mode == Mode::Code || s.preview_index().is_some() {
                 s.preview.mode = mode;
@@ -210,7 +245,10 @@ pub fn execute(s: &mut State, action: Action, tx: &mut Tx) {
             }
         }
         Action::Files => s.left = !s.left,
-        Action::Properties => s.right = !s.right,
+        Action::Properties => {
+            s.tools = crate::authoring::ToolPanel::Properties;
+            s.right = true;
+        }
         Action::Wrap => s.wrap = !s.wrap,
         Action::Theme => {
             s.session.light = !s.session.light;

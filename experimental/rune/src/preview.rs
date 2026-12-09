@@ -16,12 +16,6 @@ pub enum Mode {
     Live,
 }
 
-#[derive(Clone, serde::Deserialize)]
-pub struct DomNode {
-    pub source: Option<usize>,
-    pub name: String,
-    pub depth: u32,
-}
 impl Mode {
     pub const ALL: [Self; 4] = [Self::Code, Self::Design, Self::Split, Self::Live];
     pub fn name(self) -> &'static str {
@@ -43,8 +37,6 @@ pub struct Preview {
     root: Option<std::path::PathBuf>,
     anchor: Option<String>,
     visual_selection: bool,
-    pub dom: Vec<DomNode>,
-    pub dom_query: TextEdit,
     parent: Option<isize>,
     pub host: Option<Host>,
     pub snapshot: Option<rune::image::Image>,
@@ -82,8 +74,6 @@ impl Default for Preview {
             root: None,
             anchor: None,
             visual_selection: false,
-            dom: Vec::new(),
-            dom_query: TextEdit::new(""),
             parent: None,
             host: None,
             snapshot: None,
@@ -113,6 +103,9 @@ impl Default for Preview {
 }
 
 impl Preview {
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
     fn refresh_fields(
         &mut self,
         id: usize,
@@ -249,7 +242,7 @@ impl State {
             let _ = host.select(id, self.preview.revision);
         }
     }
-    fn apply_visual_patch(&mut self, patch: Result<Patch, String>, tx: &mut Tx) {
+    pub(crate) fn apply_visual_patch(&mut self, patch: Result<Patch, String>, tx: &mut Tx) {
         if self.preview.mode == Mode::Live {
             self.notice("Switch to Design or Split to edit source visually", true);
             return;
@@ -345,6 +338,7 @@ impl State {
             let visible = !self.home
                 && self.preview.mode != Mode::Code
                 && self.menu.is_none()
+                && self.context.is_none()
                 && !self.palette
                 && self.closing.is_none()
                 && self.preview_index().is_some();
@@ -421,14 +415,6 @@ impl State {
                     {
                         continue;
                     }
-                    if value["operation"] == "dom" {
-                        if let Ok(nodes) =
-                            serde_json::from_value::<Vec<DomNode>>(value["nodes"].clone())
-                        {
-                            self.preview.dom = nodes.into_iter().take(2000).collect();
-                        }
-                        continue;
-                    }
                     let Some(id) = value["id"].as_u64().and_then(|n| usize::try_from(n).ok())
                     else {
                         continue;
@@ -449,6 +435,7 @@ impl State {
                     }
                     match value["operation"].as_str() {
                         Some("select") => {
+                            self.tools = crate::authoring::ToolPanel::Properties;
                             let node = &self
                                 .preview
                                 .model
@@ -475,6 +462,23 @@ impl State {
                                 computed,
                                 tx,
                             );
+                        }
+                        Some("context") => {
+                            self.preview.selected = Some(id);
+                            if let (Some(x), Some(y)) = (value["x"].as_f64(), value["y"].as_f64())
+                                && x.is_finite()
+                                && y.is_finite()
+                            {
+                                self.context = Some(rune::PointerPress {
+                                    x: self.preview.bounds[0]
+                                        + (x as f32).clamp(0.0, self.preview.bounds[2]),
+                                    y: self.preview.bounds[1]
+                                        + (y as f32).clamp(0.0, self.preview.bounds[3]),
+                                });
+                                if self.capture.is_some() {
+                                    eprintln!("Canvas context opened: {:?}", self.context);
+                                }
+                            }
                         }
                         Some("text") => {
                             let Some(text) = value["value"].as_str() else {
@@ -646,29 +650,6 @@ impl State {
             self.preview.computed.clear();
         }
         self.preview.visual_selection = false;
-        let mut depths: Vec<u32> = Vec::with_capacity(model.elements.len());
-        self.preview.dom = model
-            .elements
-            .iter()
-            .enumerate()
-            .take(2000)
-            .map(|(id, node)| {
-                let depth = node.parent.map_or(0, |p| depths[p] + 1);
-                depths.push(depth);
-                DomNode {
-                    source: Some(id),
-                    name: format!(
-                        "{}{}",
-                        node.tag,
-                        node.attributes
-                            .get("id")
-                            .map(|s| format!("#{s}"))
-                            .unwrap_or_default()
-                    ),
-                    depth,
-                }
-            })
-            .collect();
         self.preview.document = document;
         self.preview.rendered_mode = self.preview.mode;
         self.preview.model = Some(model);

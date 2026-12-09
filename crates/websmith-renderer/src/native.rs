@@ -279,9 +279,15 @@ impl Host {
         unsafe { navigate(&self.0).map_err(|e| e.to_string()) }
     }
     pub fn select(&self, id: usize, revision: u64) -> Result<(), String> {
+        self.element_command("select", id, revision)
+    }
+    pub fn edit_text(&self, id: usize, revision: u64) -> Result<(), String> {
+        self.element_command("edit", id, revision)
+    }
+    fn element_command(&self, operation: &str, id: usize, revision: u64) -> Result<(), String> {
         if let Some(view) = &self.0.borrow().view {
             let json = HSTRING::from(
-                serde_json::json!({"revision":revision,"operation":"select","id":id}).to_string(),
+                serde_json::json!({"revision":revision,"operation":operation,"id":id}).to_string(),
             );
             unsafe {
                 view.PostWebMessageAsJson(&json)

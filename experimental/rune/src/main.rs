@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod authoring;
 mod capture;
 mod commands;
+mod formatting;
 mod icons;
 mod preview;
 mod recovery;

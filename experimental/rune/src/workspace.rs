@@ -1,5 +1,6 @@
 //! Native views. State and commands own application behaviour.
 use crate::{
+    authoring::{INSERTS, ToolPanel},
     commands::{self, Action, COMMANDS},
     icons,
     preview::Mode,
@@ -92,7 +93,7 @@ fn topbar(s: &State, t: Theme, width: f32, layers: &mut Vec<El>) -> El {
     let mut menus = Menubar::new("main-menu")
         .open(s.menu.as_deref())
         .on_open_change(|s: &mut State, key| s.menu = key.map(str::to_owned));
-    for name in ["File", "Edit", "View", "Preferences"] {
+    for name in ["File", "Edit", "Insert", "View", "Preferences"] {
         let mut menu = Menu::new(format!("menu-{name}"));
         for command in COMMANDS.iter().filter(|c| c.menu == name) {
             let action = command.action;
@@ -103,10 +104,29 @@ fn topbar(s: &State, t: Theme, width: f32, layers: &mut Vec<El>) -> El {
                     .on_select_tx(move |s: &mut State, tx| commands::execute(s, action, tx)),
             );
         }
+        if name == "Insert" {
+            for item in INSERTS {
+                let key = item.key;
+                menu = menu.item(
+                    MenuItem::new(item.name)
+                        .icon(item.icon)
+                        .key(format!("menu-insert-{key}"))
+                        .disabled(
+                            s.home
+                                || s.docs.get(s.active).is_none_or(|d| d.language() != "HTML")
+                                || s.preview.mode == Mode::Live,
+                        )
+                        .on_select_tx(move |s: &mut State, tx| s.insert_item(key, tx)),
+                );
+            }
+        }
         menus = menus.menu(MenubarMenu::new(name, menu));
     }
     bar = bar.child(menus.build(&t.kit(), layers));
-    bar = bar.child(space());
+    bar = bar.child(space()).child(
+        icon_button("home", "Home", &icons::HOME, s.home, t)
+            .on_press(|s: &mut State| s.home = true),
+    );
     let search = if width > 1050.0 {
         control(
             "command-palette",
@@ -143,7 +163,7 @@ fn topbar(s: &State, t: Theme, width: f32, layers: &mut Vec<El>) -> El {
 }
 
 fn sidebar(s: &State, t: Theme) -> El {
-    let mut panel = col()
+    let panel = col()
         .key("explorer")
         .h_full()
         .w_full()
@@ -151,22 +171,6 @@ fn sidebar(s: &State, t: Theme) -> El {
         .fill(t.panel)
         .padding(12.0)
         .gap(6.0)
-        .child(
-            control("welcome", "Welcome", &icons::HOME, s.home, t)
-                .w_full()
-                .on_press(|s: &mut State| s.home = true),
-        )
-        .child(
-            control("open-file", "Open file", &icons::FILE, false, t)
-                .w_full()
-                .on_press_tx(State::open_file),
-        )
-        .child(
-            control("open-project", "Open project", &icons::FOLDER, false, t)
-                .w_full()
-                .on_press_tx(State::open_project),
-        )
-        .child(el().h(18.0))
         .child(
             row()
                 .w_full()
@@ -223,35 +227,7 @@ fn sidebar(s: &State, t: Theme) -> El {
                     .wrap(),
             );
     }
-    panel = panel.child(files.grow(1.0).min_h(0.0).scroll(ScrollSpec::default()));
-    if !s.docs.is_empty() {
-        panel = panel.child(rule(t)).child(muted("OPEN DOCUMENTS", t));
-        for (i, d) in s.docs.iter().enumerate().take(6) {
-            let (mark, _) = icons::for_filename(&d.name);
-            panel = panel.child(
-                control(
-                    format!("open-doc-{}", d.id),
-                    &d.name,
-                    mark,
-                    !s.home && s.active == i,
-                    t,
-                )
-                .w_full()
-                .on_press(move |s: &mut State| {
-                    s.active = i;
-                    s.home = false;
-                }),
-            );
-        }
-    }
-    panel.child(rule(t)).child(
-        row()
-            .h(34.0)
-            .gap(8.0)
-            .center_y()
-            .child(icon(&icons::BRAND, 17.0).color(t.muted))
-            .child(muted("Free & open source", t)),
-    )
+    panel.child(files.grow(1.0).min_h(0.0).scroll(ScrollSpec::default()))
 }
 
 fn file_row(s: &State, index: usize, t: Theme) -> El {
@@ -320,55 +296,22 @@ fn format_card(index: usize, t: Theme) -> El {
         .on_press(move |s: &mut State| s.create(index))
 }
 
-fn welcome(s: &State, t: Theme, width: f32) -> El {
+fn home_page(s: &State, t: Theme, width: f32) -> El {
     let inset = if width > 1100.0 { 42.0 } else { 24.0 };
     let columns = if width >= 1150.0 { 3 } else { 2 };
     let mut page = col()
-        .key("welcome-content")
+        .key("home-content")
         .w_full()
         .gap(22.0)
         .padding(inset)
         .child(
-            row()
-                .gap(10.0)
-                .center_y()
-                .child(icon(&icons::BRAND, 23.0).color(t.accent))
-                .child(muted("YOUR WORKSPACE, REIMAGINED", t)),
-        )
-        .child(
-            col()
-                .gap(9.0)
-                .child(
-                    text("Make something for the web.")
-                        .font(TextStyle {
-                            size: if width > 1150.0 { 32.0 } else { 26.0 },
-                            weight: 600.0,
-                            ..theme::BODY
-                        })
-                        .color(t.text),
-                )
-                .child(label("Start with a file. Make it your own.", t)),
-        )
-        .child(
-            row()
-                .w_full()
-                .gap(10.0)
-                .child(
-                    control("welcome-open-file", "Open file", &icons::FILE, true, t)
-                        .h(36.0)
-                        .on_press_tx(State::open_file),
-                )
-                .child(
-                    control(
-                        "welcome-open-project",
-                        "Open project",
-                        &icons::FOLDER,
-                        false,
-                        t,
-                    )
-                    .h(36.0)
-                    .on_press_tx(State::open_project),
-                ),
+            text("Home")
+                .font(TextStyle {
+                    size: 28.0,
+                    weight: 600.0,
+                    ..theme::BODY
+                })
+                .color(t.text),
         )
         .child(rule(t));
     let search = row()
@@ -661,6 +604,27 @@ fn editor(s: &State, t: Theme, height: f32) -> El {
                 .child(space())
                 .child(
                     icon_button(
+                        "insert-tools",
+                        "Insert",
+                        &icons::PLUS,
+                        s.right && s.tools == ToolPanel::Insert,
+                        t,
+                    )
+                    .on_press_tx(|s: &mut State, tx| commands::execute(s, Action::Insert, tx)),
+                )
+                .child(
+                    icon_button(
+                        "format-code",
+                        "Format code (Alt+Shift+F)",
+                        &icons::FORMAT,
+                        false,
+                        t,
+                    )
+                    .disabled(!matches!(doc.language(), "HTML" | "CSS" | "JSON"))
+                    .on_press_tx(|s: &mut State, tx| s.format_code(tx)),
+                )
+                .child(
+                    icon_button(
                         "refresh-preview",
                         "Refresh website",
                         &icons::REFRESH,
@@ -688,6 +652,7 @@ fn authoring_field(
     let _ = s;
     col().w_full().gap(5.0).child(muted(title, t)).child(
         rune::text_input(value, theme::BODY)
+            .single_line()
             .key(key.to_owned())
             .label(title.to_owned())
             .color(t.text)
@@ -702,249 +667,271 @@ fn authoring_field(
     )
 }
 
-fn dom_key(s: &State, index: usize) -> String {
-    s.preview.dom[index]
-        .source
-        .map_or_else(|| format!("dom-implied-{index}"), |id| format!("dom-{id}"))
-}
-fn dom_row(s: &State, index: usize, t: Theme) -> El {
-    let node = &s.preview.dom[index];
-    let source = node.source;
-    let selected = source.is_some() && source == s.preview.selected;
-    row()
-        .role("treeitem")
-        .label(format!("Select {}", node.name))
-        .focusable(source.is_some())
-        .w_full()
-        .h(26.0)
-        .pl(6.0 + (node.depth as f32 * 9.0).min(48.0))
-        .radius(3.0)
-        .fill(if selected { t.selected } else { t.panel })
-        .hover_fill(t.hover)
-        .motion(theme::MOTION)
-        .child(
-            text(&node.name)
-                .font(theme::LABEL)
-                .color(if selected { t.accent } else { t.muted }),
-        )
-        .on_press(move |s: &mut State| {
-            if let Some(id) = source {
-                s.select_element(id);
-            }
-        })
-}
-
 fn authoring_properties(s: &State, t: Theme) -> El {
     let p = &s.preview;
     let mut panel = col()
         .key("properties")
         .w_full()
-        .h_full()
         .min_h(0.0)
         .padding(12.0)
-        .gap(10.0)
-        .fill(t.panel)
-        .child(muted("DOM INSPECTOR", t));
-    if p.mode == Mode::Live {
+        .gap(10.0);
+    if p.mode == Mode::Code || p.mode == Mode::Live {
+        return panel.child(muted("Select an element in Design or Split.", t));
+    }
+    let Some(node) = p.model.as_ref().and_then(|m| m.elements.get(p.selected?)) else {
         return panel
-            .child(label("Live website", t))
-            .child(muted("Switch to Design or Split to edit elements.", t));
-    }
-    if let Some(model) = &p.model {
-        panel = panel.child(
-            rune::text_input(&p.dom_query, theme::BODY)
-                .key("dom-search")
-                .label("Find an element")
-                .placeholder("Find element", t.muted)
-                .color(t.text)
-                .caret(t.accent, t.selected)
-                .on_edit(|s: &mut State| &mut s.preview.dom_query)
-                .w_full()
-                .h(28.0)
-                .px(8.0)
-                .fill(t.canvas)
-                .border(1.0, t.border)
-                .radius(theme::RADIUS),
-        );
-        let query = p.dom_query.text.to_lowercase();
-        let indexes: std::sync::Arc<Vec<usize>> = std::sync::Arc::new(
-            p.dom
-                .iter()
-                .enumerate()
-                .filter(|(_, n)| n.name.to_lowercase().contains(&query))
-                .map(|(i, _)| i)
-                .collect(),
-        );
-        let keys = indexes.clone();
-        let nodes = col()
-            .key("virtual-dom")
-            .w_full()
-            .growth(Default::default())
-            .virtual_rows(
-                indexes.len(),
-                26.0,
-                move |s: &State, i| dom_key(s, keys[i]).into(),
-                move |s: &State, i| dom_row(s, indexes[i], t),
-            );
-        panel = panel
+            .child(icon(&icons::DESIGN, 24.0).color(t.muted))
+            .child(label("Select an element", t))
             .child(
-                el().key("dom-tree")
-                    .w_full()
-                    .h(164.0)
-                    .child(nodes)
-                    .scroll(ScrollSpec::default()),
-            )
-            .child(rule(t));
-        if let Some(id) = p.selected
-            && let Some(node) = model.elements.get(id)
-        {
-            panel = panel.child(label(format!("<{}>", node.tag), t));
-            panel = panel
-                .child(authoring_field(
-                    s,
-                    "element-text",
-                    "Text",
-                    |s| &mut s.preview.text,
-                    &p.text,
-                    t,
-                ))
-                .child(
-                    control("apply-text", "Apply text", &icons::CODE, false, t)
-                        .on_press_tx(|s: &mut State, tx| s.apply_text(tx)),
-                )
-                .child(rule(t))
-                .child(authoring_field(
-                    s,
-                    "attribute-name",
-                    "Attribute",
-                    |s| &mut s.preview.attribute,
-                    &p.attribute,
-                    t,
-                ))
-                .child(authoring_field(
-                    s,
-                    "attribute-value",
-                    "Value",
-                    |s| &mut s.preview.value,
-                    &p.value,
-                    t,
-                ))
-                .child(
-                    control("apply-attribute", "Apply attribute", &icons::CODE, false, t)
-                        .on_press_tx(|s: &mut State, tx| s.apply_attribute(tx)),
-                )
-                .child(rule(t))
-                .child(muted("CSS · ELEMENT STYLE", t))
-                .child(authoring_field(
-                    s,
-                    "css-name",
-                    "Property",
-                    |s| &mut s.preview.css_name,
-                    &p.css_name,
-                    t,
-                ))
-                .child(authoring_field(
-                    s,
-                    "css-value",
-                    "CSS value",
-                    |s| &mut s.preview.css_value,
-                    &p.css_value,
-                    t,
-                ))
-                .child(
-                    control("apply-css", "Apply style", &icons::CODE, false, t)
-                        .on_press_tx(|s: &mut State, tx| s.apply_css(tx)),
-                );
-            if !p.computed.is_empty() {
-                panel = panel.child(rule(t)).child(muted("COMPUTED", t));
-                for (name, value) in &p.computed {
-                    panel =
-                        panel.child(col().gap(2.0).child(muted(name, t)).child(label(value, t)));
-                }
-            }
-        } else {
-            panel = panel.child(muted("Select an element in the canvas or tree.", t));
-        }
+                text("Double-click text to edit. Right-click for element actions.")
+                    .font(theme::LABEL)
+                    .color(t.muted)
+                    .wrap(),
+            );
+    };
+    panel = panel.child(
+        row()
+            .center_y()
+            .gap(8.0)
+            .child(icon(&icons::CODE, 16.0).color(t.accent))
+            .child(label(format!("<{}>", node.tag), t))
+            .child(space())
+            .child(
+                icon_button("element-source", "Edit source", &icons::CODE, false, t)
+                    .on_press_tx(State::canvas_source),
+            ),
+    );
+    if node.leaf && node.content.is_some() {
+        panel = panel
+            .child(authoring_field(
+                s,
+                "element-text",
+                "Text",
+                |s| &mut s.preview.text,
+                &p.text,
+                t,
+            ))
+            .child(
+                control("apply-text", "Apply text", &icons::CHECK, false, t)
+                    .on_press_tx(State::apply_text),
+            );
     }
-    panel.scroll(ScrollSpec::default())
+    panel = panel
+        .child(rule(t))
+        .child(authoring_field(
+            s,
+            "attribute-name",
+            "Attribute",
+            |s| &mut s.preview.attribute,
+            &p.attribute,
+            t,
+        ))
+        .child(authoring_field(
+            s,
+            "attribute-value",
+            "Value",
+            |s| &mut s.preview.value,
+            &p.value,
+            t,
+        ))
+        .child(
+            control(
+                "apply-attribute",
+                "Apply attribute",
+                &icons::CHECK,
+                false,
+                t,
+            )
+            .on_press_tx(State::apply_attribute),
+        )
+        .child(rule(t))
+        .child(
+            row()
+                .gap(8.0)
+                .center_y()
+                .child(icon(&icons::STYLE, 15.0).color(t.muted))
+                .child(muted("STYLE", t)),
+        )
+        .child(authoring_field(
+            s,
+            "css-name",
+            "Property",
+            |s| &mut s.preview.css_name,
+            &p.css_name,
+            t,
+        ))
+        .child(authoring_field(
+            s,
+            "css-value",
+            "Value",
+            |s| &mut s.preview.css_value,
+            &p.css_value,
+            t,
+        ))
+        .child(
+            control("apply-css", "Apply style", &icons::CHECK, false, t)
+                .on_press_tx(State::apply_css),
+        );
+    panel
 }
 
-fn properties(s: &State, t: Theme) -> El {
-    if s.preview.mode != Mode::Code && s.preview_index().is_some() {
-        return authoring_properties(s, t);
-    }
-    let doc = &s.docs[s.active];
+fn tools(s: &State, t: Theme) -> El {
     let mut panel = col()
-        .key("properties")
+        .key("tools")
         .w_full()
         .h_full()
-        .padding(16.0)
-        .gap(15.0)
-        .fill(t.panel)
-        .child(muted("DOCUMENT", t))
-        .child(label(&doc.name, t))
+        .min_w(0.0)
+        .min_h(0.0)
+        .fill(t.panel);
+    panel = panel
+        .child(
+            row()
+                .h(38.0)
+                .px(8.0)
+                .gap(3.0)
+                .center_y()
+                .child(
+                    control(
+                        "tools-insert",
+                        "Insert",
+                        &icons::PLUS,
+                        s.tools == ToolPanel::Insert,
+                        t,
+                    )
+                    .on_press(|s: &mut State| s.tools = ToolPanel::Insert),
+                )
+                .child(
+                    icon_button(
+                        "tools-properties",
+                        "Properties",
+                        &icons::STYLE,
+                        s.tools == ToolPanel::Properties,
+                        t,
+                    )
+                    .on_press(|s: &mut State| s.tools = ToolPanel::Properties),
+                )
+                .child(space())
+                .child(
+                    icon_button("close-tools", "Hide panel", &icons::CLOSE, false, t)
+                        .on_press(|s: &mut State| s.right = false),
+                ),
+        )
         .child(rule(t));
-    for (name, value) in [
-        ("Language", doc.language().to_string()),
-        ("Encoding", "UTF-8".into()),
-        (
-            "Line endings",
-            if doc.saved.contains("\r\n") {
-                "CRLF"
-            } else {
-                "LF"
+    let content = if s.tools == ToolPanel::Properties {
+        authoring_properties(s, t)
+    } else {
+        let can_insert = s.docs.get(s.active).is_some_and(|d| d.language() == "HTML")
+            && s.preview.mode != Mode::Live;
+        let mut items = col()
+            .key("insert-catalogue")
+            .w_full()
+            .padding(12.0)
+            .gap(3.0);
+        let mut group = "";
+        for item in INSERTS {
+            if item.group != group {
+                group = item.group;
+                items = items
+                    .child(el().h(9.0))
+                    .child(muted(group.to_uppercase(), t))
+                    .child(el().h(4.0));
             }
-            .into(),
-        ),
-        (
-            "Lines",
-            (doc.edit.text.bytes().filter(|b| *b == b'\n').count() + 1).to_string(),
-        ),
-    ] {
-        panel = panel.child(col().gap(4.0).child(muted(name, t)).child(label(value, t)));
-    }
-    if matches!(
-        formats::for_filename(&doc.name).map(|f| f.syntax),
-        Some("html")
-    ) {
-        panel = panel.child(rule(t)).child(muted("INSERT HTML", t));
-        for (key, name, snippet) in [
-            ("heading", "Heading", "<h1>Heading</h1>"),
-            ("paragraph", "Paragraph", "<p>Paragraph</p>"),
-            ("link", "Link", "<a href=\"page.html\">Link</a>"),
-            (
-                "image",
-                "Image",
-                "<img src=\"image.png\" alt=\"Description\">",
-            ),
-            (
-                "table",
-                "Table",
-                "<table>\n    <tr><th>Heading</th></tr>\n    <tr><td>Cell</td></tr>\n</table>",
-            ),
-        ] {
-            panel = panel.child(
-                control(format!("insert-{key}"), name, &icons::PLUS, false, t)
+            let key = item.key;
+            items = items.child(
+                control(format!("insert-{key}"), item.name, item.icon, false, t)
                     .w_full()
-                    .on_press(move |s: &mut State| {
-                        s.docs[s.active].edit.insert(snippet);
-                        s.checkpoint_active();
-                    }),
+                    .h(29.0)
+                    .disabled(!can_insert)
+                    .on_press_tx(move |s: &mut State, tx| s.insert_item(key, tx)),
             );
         }
-    }
-    panel
-        .child(space())
-        .child(
-            control("word-wrap", "Word wrap", &icons::CODE, s.wrap, t)
-                .w_full()
-                .on_press(|s: &mut State| s.wrap = !s.wrap),
+        items
+    };
+    panel.child(content.grow(1.0).min_h(0.0).scroll(ScrollSpec::default()))
+}
+
+fn canvas_menu(s: &State, t: Theme, layers: &mut Vec<El>) {
+    let node = s
+        .preview
+        .model
+        .as_ref()
+        .and_then(|m| m.elements.get(s.preview.selected?));
+    let editable = node.is_some_and(|n| {
+        n.leaf
+            && n.content.is_some()
+            && !matches!(n.tag.as_str(), "script" | "style" | "textarea" | "title")
+    });
+    let can_remove = s
+        .preview
+        .model
+        .as_ref()
+        .and_then(|m| m.element_range(s.preview.selected?).ok())
+        .is_some();
+    rune_kit::context_menu("canvas-context", el(), s.context)
+        .item(
+            MenuItem::new("Edit text")
+                .key("context-text")
+                .icon(&icons::TEXT)
+                .disabled(!editable)
+                .on_select(|s: &mut State| s.edit_canvas_text()),
         )
-        .scroll(ScrollSpec::default())
+        .item(
+            MenuItem::new("Properties")
+                .key("context-properties")
+                .icon(&icons::STYLE)
+                .on_select(|s: &mut State| {
+                    s.context = None;
+                    s.tools = ToolPanel::Properties;
+                    s.right = true;
+                }),
+        )
+        .item(
+            MenuItem::new("Edit source")
+                .key("context-source")
+                .icon(&icons::CODE)
+                .on_select_tx(State::canvas_source),
+        )
+        .separator()
+        .item(
+            MenuItem::new("Insert paragraph after")
+                .key("context-paragraph")
+                .icon(&icons::PLUS)
+                .on_select_tx(|s: &mut State, tx| s.insert_item("paragraph", tx)),
+        )
+        .item(
+            MenuItem::new("Select parent")
+                .key("context-parent")
+                .icon(&icons::UP)
+                .disabled(node.is_none_or(|n| n.parent.is_none()))
+                .on_select(State::canvas_parent),
+        )
+        .item(
+            MenuItem::new("Duplicate element")
+                .key("context-duplicate")
+                .icon(&icons::COPY)
+                .disabled(!can_remove)
+                .on_select_tx(|s: &mut State, tx| s.canvas_structure(true, tx)),
+        )
+        .item(
+            MenuItem::new("Delete element")
+                .key("context-delete")
+                .icon(&icons::TRASH)
+                .danger(true)
+                .disabled(!can_remove)
+                .on_select_tx(|s: &mut State, tx| s.canvas_structure(false, tx)),
+        )
+        .on_close(|s: &mut State| {
+            if s.capture.is_some() {
+                eprintln!("Canvas context dismissed");
+            }
+            s.context = None;
+        })
+        .build_overlay(&t.kit(), layers);
 }
 
 fn overlays(s: &State, t: Theme, height: f32) -> Vec<El> {
     let mut layers = Vec::new();
+    canvas_menu(s, t, &mut layers);
     if s.palette {
         let mut body = col().w_full().gap(4.0).padding(12.0);
         if s.palette {
@@ -1083,19 +1070,23 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     let (width, height) = cx.window_size();
     let home = s.home || s.docs.is_empty();
     let mut work = if home {
-        welcome(s, t, width)
+        home_page(s, t, width)
     } else {
         editor(s, t, height)
     };
     let authoring = !home && s.preview_index().is_some() && s.preview.mode != Mode::Code;
-    if !home && s.right && (width >= 1100.0 || authoring) {
-        work = SplitPane::new(SplitAxis::Horizontal, s.right_ratio, work, properties(s, t))
+    if !home
+        && s.right
+        && (width >= 1100.0 || authoring)
+        && s.docs.get(s.active).is_some_and(|d| d.language() == "HTML")
+    {
+        work = SplitPane::new(SplitAxis::Horizontal, s.right_ratio, work, tools(s, t))
             .key("properties-split")
             .min_sizes(420.0, 200.0)
             .on_change(|s: &mut State, ratio| s.right_ratio = ratio)
             .build(&t.kit());
     }
-    if s.left && !(authoring && s.right && width < 1100.0) {
+    if s.left && s.folder.is_some() && !(authoring && s.right && width < 1100.0) {
         if home {
             work = row()
                 .w_full()
@@ -1120,15 +1111,13 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .gap(12.0)
         .center_y()
         .fill(t.panel)
-        .child(icon(&icons::CIRCLE, 8.0).color(if s.error { t.danger } else { t.accent }))
         .child(
-            text(&s.status)
+            text(if s.error { &s.status } else { "" })
                 .font(theme::LABEL)
                 .color(if s.error { t.danger } else { t.muted })
                 .min_w(0.0),
         )
         .child(space())
-        .child(muted(if home { "Local workspace" } else { "UTF-8" }, t))
         .child(
             icon_button(
                 "toggle-files",
@@ -1150,14 +1139,10 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(toolbar)
         .child(rule(t))
         .child(
-            work.key(if home {
-                "welcome-page"
-            } else {
-                "workspace-page"
-            })
-            .grow(1.0)
-            .min_h(0.0)
-            .transition(Transition::opacity()),
+            work.key(if home { "home-page" } else { "workspace-page" })
+                .grow(1.0)
+                .min_h(0.0)
+                .transition(Transition::opacity()),
         )
         .child(rule(t))
         .child(status);
