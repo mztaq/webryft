@@ -121,17 +121,21 @@ try {
     if ($CaptureCase -in @('All','Live')) { Invoke-Workspace -Name 'workspace-live' -Arguments ($common + @('--view', 'Live')) }
     if ($CaptureCase -in @('All','Insert')) {
         $insertEvents = @(
-            @{t=4; type='click'; key='menu-Insert-trigger'},
-            @{t=4.5; type='click'; key='menu-insert-table'},
-            @{t=5; type='click'; key='table-grid-4-3'},
-            @{t=5.5; type='click'; key='insert-third'},
-            @{t=5.8; paste='Coastal observations'},
-            @{t=6.3; type='click'; key='table-header-column'},
-            @{t=7; type='move'; x=1; y=1}
+            # Rune's pinned native replay clock starts at GPU acquisition. WARP
+            # can spend several seconds compiling its first pipelines afterwards.
+            # Leave warmup before input, and a frame gap between dependent menus
+            # and dialogs: native replay does not implement await-key barriers.
+            @{t=12; type='click'; key='menu-Insert-trigger'},
+            @{t=15; type='click'; key='menu-insert-table'},
+            @{t=18; type='click'; key='table-grid-4-3'},
+            @{t=20; type='click'; key='insert-third'},
+            @{t=21; paste='Coastal observations'},
+            @{t=22; type='click'; key='table-header-column'},
+            @{t=23; type='move'; x=1; y=1}
         )
         $insertScript = Join-Path $artifacts 'insert-input.json'
         [IO.File]::WriteAllText($insertScript, (ConvertTo-Json -InputObject $insertEvents -Depth 5), (New-Object Text.UTF8Encoding($false)))
-        Invoke-Workspace -Name 'workspace-insert-table' -Arguments ($common + @('--view', 'Design', '--window-script', $insertScript, '--capture-after', '10'))
+        Invoke-Workspace -Name 'workspace-insert-table' -Arguments ($common + @('--view', 'Design', '--window-script', $insertScript, '--capture-after', '26'))
     }
     if ($CaptureCase -notin @('All','Workflow')) { return }
 
@@ -186,9 +190,15 @@ try {
         @{t=30; type='click'; key='mode-Design'},
         @{t=31; type='move'; x=1; y=1}
     )
+    # Keep the existing interactions after the software-GPU startup warmup; give
+    # the newly mounted table dialog a full frame gap before its grid input.
+    foreach ($event in $events) {
+        $event.t += 10
+        if ($event.t -ge 31.4) { $event.t += 2 }
+    }
     $script = Join-Path $artifacts 'authoring-input.json'
     [IO.File]::WriteAllText($script, (ConvertTo-Json -InputObject $events -Depth 5), (New-Object Text.UTF8Encoding($false)))
-    Invoke-Workspace -Name 'workspace-authoring' -Arguments @('--isolated', '--project', $site, '--open', (Join-Path $site 'index.html'), '--view', 'Design', '--select-element', 'headline', '--window-script', $script, '--capture-after', '34')
+    Invoke-Workspace -Name 'workspace-authoring' -Arguments @('--isolated', '--project', $site, '--open', (Join-Path $site 'index.html'), '--view', 'Design', '--select-element', 'headline', '--window-script', $script, '--capture-after', '46')
     $original = [IO.File]::ReadAllText((Join-Path $fixture 'index.html'))
     $expected = $original.Replace('A closer look at our coast.', 'Coastal science &amp; discovery').Replace('<h1 id="headline">', '<h1 style="color: #24685e;" id="headline">')
     $tableLines = @('<table>', '    <caption>Coast &amp; tide</caption>', '    <thead>', '        <tr>')

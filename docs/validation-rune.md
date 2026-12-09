@@ -99,6 +99,17 @@ browser profiles and require completed replay plus exact saved-source bytes.
 Browser initialization errors identify their stage, and failed captures retain
 browser startup logs. The harness restores its environment after each case.
 
+The new menu/dialog replay exposed a second consequence on CI: WARP can block
+after GPU acquisition while compiling initial pipelines, and Rune's native replay
+batches all elapsed inputs before rebuilding the view. This reproduced locally
+with `WGPU_ADAPTER_NAME=Microsoft Basic Render Driver`: an early menu/dialog click
+targeted a node that had not mounted. Scripted input now follows a startup warmup,
+with explicit frame gaps before newly mounted menu/dialog targets. Native
+`await-key` is unsupported in the pinned framework. Assertions, replay-completion
+requirements, exact-byte comparisons and the existing timeout remain enforced.
+The corrected menu capture, full authoring workflow and Windows frame verifier
+passed locally on that explicitly selected software GPU.
+
 ![Actual Split workspace](images/rune-webview-split.png)
 ![Actual light Design workspace](images/rune-webview-design-light.png)
 ![Actual text and CSS authoring result](images/rune-webview-authoring.png)
