@@ -39,6 +39,7 @@ impl State {
             || self.menu.is_some()
             || self.palette
             || self.settings
+            || self.insertion.is_open()
             || self.closing.is_some();
         let Some(request) = &mut self.capture else {
             return false;

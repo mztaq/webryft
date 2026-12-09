@@ -341,6 +341,7 @@ impl State {
                 && self.context.is_none()
                 && !self.palette
                 && !self.settings
+                && !self.insertion.is_open()
                 && self.closing.is_none()
                 && self.preview_index().is_some();
             let _ = host.layout(self.preview.bounds, self.preview.scale, visible);

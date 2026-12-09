@@ -8,15 +8,18 @@ claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 - Root workspace: formatting, compilation, Clippy with warnings denied, all eleven
   tests and the preserved `websmith-app` release build passed with Rust 1.99.1.
 - Rune: `scripts/verify-rune.ps1` passed with pinned Rust 1.99.1. It runs
-  formatting, all-target compilation, strict Clippy, thirty-one application tests,
-  release, fourteen headless PNG/JSON captures and the native authoring verifier.
-- All fourteen headless element trees have empty warnings lists. Native screenshots
+  formatting, all-target compilation, strict Clippy, thirty-seven application tests,
+  release, eighteen headless PNG/JSON captures, six native authoring/workspace
+  cases and the native Windows frame verifier.
+- All eighteen headless element trees have empty warnings lists; the script fails
+  on layout warnings. Native screenshots
   were also captured at 760x560, 1320x850 and 1600x1000 in dark/light themes.
 - Real WebView2 tests verify local CSS/SVG loading, metadata/title, table spans,
   video controls, source-linked selection, text edits, unsaved stylesheet
   responses, Live script execution, 200% rasterization and rapid navigation.
 - The actual Rune desktop window replays heading text/color edits, save,
-  undo/redo, Insert/Format actions and all four view switches. The saved HTML matches the expected
+  undo/redo, a configured 4×3 table with caption/row/column headers, Insert/Format
+  actions and all four view switches. The saved HTML matches the expected
   UTF-8 bytes exactly; the external stylesheet remains byte-for-byte unchanged.
 - No tests are disabled or ignored. Win32/COM unsafe code is isolated in the
   renderer's private Windows module; the Rune application still forbids it.
@@ -27,6 +30,9 @@ virtualized large directories and keyboard command-palette activation.
 New regression coverage includes native media picking, encoded relative URLs,
 stale-picker fencing, source-preserving context deletion/undo, Insert/Format
 undo, raw-content formatting preservation and real WebView2 right-click/edit IPC.
+Insertion regressions cover bounded table sizes, escaped text/URLs, media
+accessibility, single-line confirmation/list newlines, compact menu routing,
+cancel, source/caret/selection fences and one undo across Code/Design/Split.
 
 Discord coverage adds native Settings switches, default-private filenames,
 mode/language/logo/timestamp payloads, background-only IPC, update deduplication,
@@ -64,6 +70,19 @@ use retained browser pixels rather than recapture a hidden controller. The
 corrected capture shows the native Rune menu over the website. Desktop pointer
 injection was unreliable in this session; this check used native window messages.
 
+The integrated title bar replaces the separate Windows caption, keeps menu input
+independent of drag regions and reserves Rune's caption-control insets. The visible
+command-search button is removed; keyboard palette activation remains tested.
+`scripts/verify-chrome.ps1` launches an isolated clean document, checks native
+HTCAPTION/HTCLIENT/HTMAXBUTTON hit tests, verifies zero extra top-caption offset,
+and exercises OS maximize/restore/minimize before closing cleanly. Its PrintWindow
+capture verifies the actual OS frame. Table dialogs were inspected in dark/light,
+760x560 and 200% captures; a real WebView2 capture verifies modal airspace handling.
+
+![Actual integrated Windows title bar](images/rune-titlebar-native.png)
+![Actual native table insertion](images/rune-insert-table-native.png)
+![Light table insertion](images/rune-insert-table-light.png)
+
 Corrections found through actual interaction included stale navigation failures,
 old preview requests falling back to disk HTML, selection refreshes replacing
 property drafts/caret selections, startup reads queued before the wake callback,
@@ -74,7 +93,7 @@ while export is outstanding; ordinary idle editing does not poll for screenshots
 
 CI exposed a native replay startup issue in the pinned Rune revision: software-only
 runners stay on its CPU renderer, while the replay clock starts on GPU acquisition.
-Only the scripted case selects GPU startup; the four other native captures retain
+Only the scripted cases select GPU startup; the four other native captures retain
 the adaptive default. Native tests run on the caller's desktop with separate
 browser profiles and require completed replay plus exact saved-source bytes.
 Browser initialization errors identify their stage, and failed captures retain

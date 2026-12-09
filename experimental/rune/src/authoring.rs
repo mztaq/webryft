@@ -226,14 +226,13 @@ impl State {
                         })
                         .collect::<Vec<_>>()
                         .join("/");
-                    let markup = match kind {
-                        "image" => format!("<img src=\"{src}\" alt=\"\">"),
-                        "video" => format!("<video src=\"{src}\" controls></video>"),
-                        _ => format!("<audio src=\"{src}\" controls></audio>"),
-                    };
-                    s.insert_markup(&markup, tx);
+                    if let Some(kind) = crate::insertion::Kind::from_key(kind) {
+                        s.begin_insert(kind, Some(&src), tx);
+                    }
                 },
             );
+        } else if let Some(kind) = crate::insertion::Kind::from_key(key) {
+            self.begin_insert(kind, None, tx);
         } else {
             self.insert_markup(item.markup, tx);
         }

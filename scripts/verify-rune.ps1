@@ -26,7 +26,8 @@ $matrix = @(
     @('formats', '1000x700', '1'), @('palette', '1320x850', '1'),
     @('home', '760x560', '1'), @('editor', '760x560', '1'), @('palette', '760x560', '1'),
     @('home', '1600x1000', '2'), @('editor-light', '1600x1000', '2'),
-    @('settings', '1320x850', '1'), @('settings-light', '1320x850', '1'), @('settings', '760x560', '1')
+    @('settings', '1320x850', '1'), @('settings-light', '1320x850', '1'), @('settings', '760x560', '1'),
+    @('table', '1320x850', '1'), @('table-light', '1320x850', '1'), @('table', '760x560', '1'), @('table-light', '1600x1000', '2')
 )
 foreach ($case in $matrix) {
     $scene, $size, $scale = $case
@@ -39,8 +40,10 @@ foreach ($case in $matrix) {
     if (!$process.WaitForExit(90000)) { $process.Kill(); throw "Rune capture timed out: $name" }
     if ($process.ExitCode -ne 0) { throw "Rune capture failed: $name ($($process.ExitCode))" }
     if (!(Test-Path -LiteralPath $shot) -or !(Test-Path -LiteralPath $tree)) { throw "Missing capture: $name" }
-    Get-Content -Raw -LiteralPath $tree | ConvertFrom-Json | Out-Null
+    $layout = Get-Content -Raw -LiteralPath $tree | ConvertFrom-Json
+    if ($layout.warnings.Count -gt 0) { throw "Rune layout warnings: $name`: $($layout.warnings -join ', ')" }
     Write-Output "Captured $name"
 }
 Write-Output "Rune validation artifacts: $artifacts"
 & (Join-Path $PSScriptRoot 'verify-authoring.ps1')
+& (Join-Path $PSScriptRoot 'verify-chrome.ps1')

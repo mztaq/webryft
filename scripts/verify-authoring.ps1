@@ -1,4 +1,4 @@
-param([switch]$SkipBrowserTest, [ValidateSet('All','Split','Light','Compact','Live','Workflow')][string]$CaptureCase='All')
+param([switch]$SkipBrowserTest, [ValidateSet('All','Split','Light','Compact','Live','Insert','Workflow')][string]$CaptureCase='All')
 $ErrorActionPreference = 'Stop'
 if (-not ('WebryftCapturePointer' -as [type])) {
     Add-Type -TypeDefinition @'
@@ -119,6 +119,20 @@ try {
     if ($CaptureCase -in @('All','Light')) { Invoke-Workspace -Name 'workspace-design-light' -Arguments ($common + @('--view', 'Design', '--scene', 'light', '--select-element', 'headline', '--size', '1600x1000')) }
     if ($CaptureCase -in @('All','Compact')) { Invoke-Workspace -Name 'workspace-design-compact' -Arguments ($common + @('--view', 'Design', '--size', '760x560', '--select-element', 'headline')) }
     if ($CaptureCase -in @('All','Live')) { Invoke-Workspace -Name 'workspace-live' -Arguments ($common + @('--view', 'Live')) }
+    if ($CaptureCase -in @('All','Insert')) {
+        $insertEvents = @(
+            @{t=4; type='click'; key='menu-Insert-trigger'},
+            @{t=4.5; type='click'; key='menu-insert-table'},
+            @{t=5; type='click'; key='table-grid-4-3'},
+            @{t=5.5; type='click'; key='insert-third'},
+            @{t=5.8; paste='Coastal observations'},
+            @{t=6.3; type='click'; key='table-header-column'},
+            @{t=7; type='move'; x=1; y=1}
+        )
+        $insertScript = Join-Path $artifacts 'insert-input.json'
+        [IO.File]::WriteAllText($insertScript, (ConvertTo-Json -InputObject $insertEvents -Depth 5), (New-Object Text.UTF8Encoding($false)))
+        Invoke-Workspace -Name 'workspace-insert-table' -Arguments ($common + @('--view', 'Design', '--window-script', $insertScript, '--capture-after', '10'))
+    }
     if ($CaptureCase -notin @('All','Workflow')) { return }
 
     # A real Rune window replays actual UI inputs while WebView2 renders the website.
@@ -151,24 +165,47 @@ try {
         @{t=19.2; type='click'; key='source-1'},
         @{t=19.4; type='key'; name='z'; cmd=$true},
         @{t=19.7; type='key'; name='s'; cmd=$true},
-        @{t=20.2; type='click'; key='format-code'},
-        @{t=20.4; type='click'; key='source-1'},
-        @{t=20.6; type='key'; name='z'; cmd=$true},
-        @{t=21; type='key'; name='s'; cmd=$true},
-        @{t=22; type='click'; key='mode-Split'},
-        @{t=23; type='click'; key='mode-Design'},
-        @{t=23.5; type='move'; x=1; y=1}
+        @{t=20.2; type='click'; key='mode-Design'},
+        @{t=21; type='click'; key='insert-table'},
+        @{t=21.4; type='click'; key='table-grid-4-3'},
+        @{t=21.8; type='click'; key='insert-third'},
+        @{t=22; paste='Coast & tide'},
+        @{t=22.4; type='click'; key='table-header-column'},
+        @{t=22.8; type='click'; key='insert-confirm'},
+        @{t=24; type='click'; key='mode-Code'},
+        @{t=24.5; type='click'; key='source-1'},
+        @{t=24.8; type='key'; name='z'; cmd=$true},
+        @{t=25.2; type='key'; name='y'; cmd=$true},
+        @{t=25.6; type='key'; name='s'; cmd=$true},
+        @{t=26.4; type='click'; key='format-code'},
+        @{t=26.8; type='click'; key='source-1'},
+        @{t=27; type='key'; name='z'; cmd=$true},
+        @{t=27.5; type='key'; name='s'; cmd=$true},
+        @{t=28; type='click'; key='mode-Split'},
+        @{t=29; type='click'; key='mode-Live'},
+        @{t=30; type='click'; key='mode-Design'},
+        @{t=31; type='move'; x=1; y=1}
     )
     $script = Join-Path $artifacts 'authoring-input.json'
     [IO.File]::WriteAllText($script, (ConvertTo-Json -InputObject $events -Depth 5), (New-Object Text.UTF8Encoding($false)))
-    Invoke-Workspace -Name 'workspace-authoring' -Arguments @('--isolated', '--project', $site, '--open', (Join-Path $site 'index.html'), '--view', 'Design', '--select-element', 'headline', '--window-script', $script, '--capture-after', '26')
+    Invoke-Workspace -Name 'workspace-authoring' -Arguments @('--isolated', '--project', $site, '--open', (Join-Path $site 'index.html'), '--view', 'Design', '--select-element', 'headline', '--window-script', $script, '--capture-after', '34')
     $original = [IO.File]::ReadAllText((Join-Path $fixture 'index.html'))
     $expected = $original.Replace('A closer look at our coast.', 'Coastal science &amp; discovery').Replace('<h1 id="headline">', '<h1 style="color: #24685e;" id="headline">')
+    $tableLines = @('<table>', '    <caption>Coast &amp; tide</caption>', '    <thead>', '        <tr>')
+    foreach ($column in 1..3) { $tableLines += "            <th scope=`"col`">Heading $column</th>" }
+    $tableLines += @('        </tr>', '    </thead>', '    <tbody>')
+    foreach ($row in 1..3) {
+        $tableLines += @('        <tr>', "            <th scope=`"row`">Row $row</th>", '            <td></td>', '            <td></td>', '        </tr>')
+    }
+    $tableLines += @('    </tbody>', '</table>')
+    $newline = if ($original.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $table = $tableLines -join $newline
+    $expected = $expected.Replace('</body>', "$newline$table$newline</body>")
     $saved = [IO.File]::ReadAllBytes((Join-Path $site 'index.html'))
     if ([Convert]::ToBase64String($saved) -cne [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($expected))) { throw 'Actual authoring workflow did not preserve the expected HTML bytes' }
     if ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $site 'styles/site.css'))) -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $fixture 'styles/site.css')))) { throw 'Visual element style changed an unrelated stylesheet' }
-    [IO.File]::WriteAllText((Join-Path $artifacts 'workflow-evidence.json'), (ConvertTo-Json @{ sourcePreserved=$true; textEdited=$true; cssEdited=$true; savedAndUndoRedo=$true; views=@('Code','Design','Split','Live'); project=$site }))
-    Write-Output 'Native authoring workflow passed: text, CSS, save, undo/redo and all four views'
+    [IO.File]::WriteAllText((Join-Path $artifacts 'workflow-evidence.json'), (ConvertTo-Json @{ sourcePreserved=$true; textEdited=$true; cssEdited=$true; tableInserted=$true; tableRows=4; tableColumns=3; savedAndUndoRedo=$true; views=@('Code','Design','Split','Live'); project=$site }))
+    Write-Output 'Native authoring workflow passed: text, CSS, configured table, save, undo/redo and all four views'
 } finally {
     $currentPointer = New-Object WebryftCapturePointer+Point
     if ($restorePointer -and [WebryftCapturePointer]::GetCursorPos([ref]$currentPointer) -and $currentPointer.X -eq 1 -and $currentPointer.Y -eq 1) {

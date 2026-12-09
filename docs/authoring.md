@@ -10,6 +10,9 @@ within the project; user-initiated external links use the system handler.
 Home is the default empty workspace; no example website opens automatically.
 File contains Home, new-file and project actions. Document tabs are the sole open
 document list; there is no duplicate list, document metadata panel or DOM tree.
+The menus and Windows window controls share one native title bar. Its empty
+space drags the window; snap layouts, resizing and the system window menu remain
+available. Command search is available through Ctrl+Shift+P without a toolbar button.
 
 Select directly in the website. Double-click simple text to edit it in place,
 or right-click for Edit text, Properties, Edit source, Insert paragraph after,
@@ -25,8 +28,23 @@ rules, breaks, forms, fields, buttons and local image/audio/video files. Code
 inserts at the caret; Design/Split inserts after the selected element or at the
 end of an explicit body. Media uses the native file picker and relative encoded
 URLs, requires a saved document and files inside its folder, and rejects a
-changed document/selection while the picker was open. Table insertion provides
-a caption and two columns; a custom table grid dialog remains pending.
+changed document/selection while the picker was open. Insertion dialogs retain
+the document, source, editing mode and selection until confirmation; cancellation
+does not touch source.
+
+Table insertion has a clickable size grid, editable row/column counts, optional
+caption and header-row/header-column switches. Rows include the header. The
+result uses standard `table`, `thead`, `tbody`, `tr`, `th scope` and `td` markup;
+the limits are 100 rows, 30 columns and 2,000 cells. Existing table merge/split,
+row/column editing and dimensions remain source/Properties tasks.
+
+Hyperlink/email dialogs accept text and destination; hyperlinks can open a new
+tab with `noopener noreferrer`. Lists accept one item per line and can be bulleted
+or numbered. Images request alternative text or an explicit decorative choice;
+media sources remain editable after the native picker. Forms expose action and
+GET/POST; text fields expose label/name/required, and buttons expose text/type.
+Text and attributes are escaped; these forms reject script/data/file URL schemes.
+Enter confirms single-line forms; Enter adds a line in lists. Escape cancels.
 
 Format code (toolbar, Edit menu or Alt+Shift+F) reindents HTML/CSS and pretty-prints
 JSON offline as a single undo operation. HTML formatting preserves raw/preformatted
@@ -66,7 +84,8 @@ existing theme and spring tokens; reduced motion follows the user's preference.
 `scripts/verify-rune.ps1` runs all Rune checks and invokes
 `scripts/verify-authoring.ps1`. The latter runs real WebView2 tests, captures
 actual desktop windows, then replays Rune UI input to edit heading text/color,
-save, undo/redo, Insert/Format actions and switch through all views. It compares the resulting HTML
+save, undo/redo, a configured 4×3 table with caption/headers, Insert/Format actions
+and switch through all views. It compares the resulting HTML
 against an exact expected patch and checks the unrelated stylesheet is unchanged.
 Tests work on temporary copies of the original MIT-licensed fixture in
 `tests/fixtures/igcse-site`; user projects/history are not used.

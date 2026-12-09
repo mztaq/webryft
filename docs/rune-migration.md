@@ -17,8 +17,13 @@ show Webryft branding; internal legacy crate names are deliberately stable.
 - Rune Kit code editor: syntax colors, line numbers, native selection/clipboard,
   undo/redo, pairing, auto-indent, word wrap and horizontally scrolling tabs.
 - Shared command catalogue for anchored Rune Kit menus and searchable palette.
+- Integrated Rune title bar with native window controls, drag/resize/snap support;
+  command palette retained on the keyboard without a search toolbar button.
 - Resizable/collapsible Files and icon-based Insert/Properties tools. Ordinary
   HTML insertion at the source caret or visual sibling; native media picker.
+- Native insertion forms for table dimensions/grid/caption/headers, hyperlinks,
+  email, lists, media accessibility, forms, text fields and buttons. Source and
+  selection fences, validation and one-step source undo apply across modes.
 - Stable document IDs, dirty-tab and dirty-window confirmation, no-clobber
   Save As, atomic replacement, disk-conflict checks, BOM/newline preservation.
 - Debounced recovery journal retains edited and last-saved source; exclusive

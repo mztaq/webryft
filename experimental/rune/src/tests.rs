@@ -7,9 +7,140 @@ fn runtime(size: (f32, f32)) -> Runtime<State> {
         init: State::default,
         ..crate::spec()
     })
+    .titlebar(rune::Titlebar::new(44.0))
     .on_key_capture(State::key)
     .on_close_request(State::close_window)
     .headless_runtime(size, Env::new(true, 1.0))
+}
+
+#[test]
+fn titlebar_keeps_menus_clear_of_caption_controls_and_preserves_palette_shortcut() {
+    for size in [(760.0, 560.0), (1320.0, 850.0)] {
+        let mut rt = runtime(size);
+        rt.frame(0.0);
+        assert!(rt.find("command-palette").is_none());
+        assert!(rt.find("rune-caption-close").is_some());
+        let (theme_x, _) = rt.find("theme-toggle").unwrap();
+        let (minimize_x, _) = rt.find("rune-caption-minimize").unwrap();
+        assert!(
+            theme_x + 30.0 <= minimize_x,
+            "toolbar overlaps window controls"
+        );
+        click(&mut rt, "menu-File-trigger", 1.0);
+        assert!(rt.find("command-open").is_some());
+        rt.state.menu = None;
+        command(&mut rt, 'p', 2.0);
+        assert!(rt.state.palette);
+        assert!(rt.find("palette-input").is_some());
+    }
+}
+
+#[test]
+fn table_dialog_inserts_accessible_source_as_one_undoable_edit_in_all_editing_views() {
+    use crate::{insertion::Kind, preview::Mode};
+    for mode in [Mode::Code, Mode::Design, Mode::Split] {
+        let mut rt = runtime((1320.0, 850.0));
+        let source = "<!doctype html><!--keep--><html><head><title>Keep</title></head><body><p>Before</p></body></html>";
+        rt.state.add("index.html".into(), source.into(), None);
+        rt.state.preview.mode = mode;
+        rt.state.poll_preview(0.0, &mut rune::Tx::default());
+        rt.frame(0.0);
+        click(&mut rt, "insert-table", 1.0);
+        assert!(rt.state.insertion.is_open());
+        assert!(rt.state.insertion.kind == Kind::Table);
+        assert_eq!(rt.state.docs[0].edit.text, source);
+        click(&mut rt, "table-grid-4-3", 2.0);
+        click(&mut rt, "table-header-column", 3.0);
+        rt.state.insertion.third = rune::TextEdit::new("Coast & <tide>");
+        click(&mut rt, "insert-confirm", 4.0);
+        assert!(!rt.state.insertion.is_open());
+        let inserted = &rt.state.docs[0].edit.text;
+        assert_eq!(inserted.matches("<tr>").count(), 4);
+        assert_eq!(inserted.matches("scope=\"col\"").count(), 3);
+        assert_eq!(inserted.matches("scope=\"row\"").count(), 3);
+        assert!(inserted.contains("<caption>Coast &amp; &lt;tide&gt;</caption>"));
+        assert!(
+            inserted
+                .contains("<!--keep--><html><head><title>Keep</title></head><body><p>Before</p>")
+        );
+        rt.state.docs[0].edit.undo();
+        assert_eq!(rt.state.docs[0].edit.text, source);
+    }
+}
+
+#[test]
+fn insertion_modal_cancels_rejects_invalid_sizes_and_fences_document_changes() {
+    let mut rt = runtime((760.0, 560.0));
+    rt.state.create(0);
+    rt.frame(0.0);
+    let original = rt.state.docs[0].edit.text.clone();
+    click(&mut rt, "menu-Insert-trigger", 0.5);
+    click(&mut rt, "menu-insert-table", 1.0);
+    command(&mut rt, 'n', 1.5);
+    assert_eq!(rt.state.docs.len(), 1, "modal allowed workspace shortcuts");
+    rt.state.insertion.first = rune::TextEdit::new("10000000");
+    click(&mut rt, "insert-confirm", 2.0);
+    assert!(rt.state.insertion.error.is_some());
+    assert_eq!(rt.state.docs[0].edit.text, original);
+    rt.key(KeyEvent::from(Key::Escape));
+    rt.frame(3.0);
+    assert!(!rt.state.insertion.is_open());
+    click(&mut rt, "menu-Insert-trigger", 3.5);
+    click(&mut rt, "menu-insert-table", 4.0);
+    rt.state.docs[0].edit.insert("<!--changed-->");
+    let changed = rt.state.docs[0].edit.text.clone();
+    click(&mut rt, "insert-confirm", 5.0);
+    assert!(
+        rt.state
+            .insertion
+            .error
+            .as_ref()
+            .unwrap()
+            .contains("changed")
+    );
+    assert_eq!(rt.state.docs[0].edit.text, changed);
+    click(&mut rt, "insert-cancel", 6.0);
+    assert!(!rt.state.insertion.is_open());
+    rt.state.preview.mode = crate::preview::Mode::Live;
+    rt.state.insert_item("table", &mut rune::Tx::default());
+    assert!(!rt.state.insertion.is_open());
+}
+
+#[test]
+fn insertion_inputs_submit_links_and_keep_newlines_inside_lists() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.state.create(0);
+    rt.frame(0.0);
+    click(&mut rt, "insert-link", 1.0);
+    click(&mut rt, "insert-first", 1.5);
+    rt.key(KeyEvent::from(Key::Text("Coast & <tides>".into())));
+    rt.frame(2.0);
+    click(&mut rt, "insert-second", 2.5);
+    rt.key(KeyEvent::from(Key::Text("coast.html".into())));
+    rt.key(KeyEvent::from(Key::Enter));
+    rt.frame(3.0);
+    assert!(!rt.state.insertion.is_open());
+    assert!(
+        rt.state.docs[0]
+            .edit
+            .text
+            .contains("<a href=\"coast.html\">Coast &amp; &lt;tides&gt;</a>")
+    );
+    click(&mut rt, "insert-unordered", 4.0);
+    click(&mut rt, "insert-first", 4.5);
+    rt.key(KeyEvent::from(Key::Text("Coast".into())));
+    rt.key(KeyEvent::from(Key::Enter));
+    rt.key(KeyEvent::from(Key::Text("Tides".into())));
+    rt.frame(5.0);
+    assert!(rt.state.insertion.is_open());
+    assert_eq!(rt.state.insertion.first.text, "Coast\nTides");
+    click(&mut rt, "insert-confirm", 6.0);
+    assert!(
+        rt.state.docs[0]
+            .edit
+            .text
+            .contains("<ul>\n    <li>Coast</li>\n    <li>Tides</li>\n</ul>")
+    );
 }
 
 #[test]
@@ -284,11 +415,22 @@ fn insert_media_uses_native_picker_relative_urls_and_document_fencing() {
     assert!(rt.file_dialog().is_some());
     rt.resolve_file_dialog(Some(image.clone())).unwrap();
     rt.frame(2.0);
+    assert!(rt.state.insertion.is_open());
+    assert_eq!(rt.state.insertion.second.text, "coast%20%26%20sea.svg");
+    assert!(!rt.state.docs[0].edit.text.contains("<img"));
+    rt.state.insertion.first = rune::TextEdit::new("Coast & sea");
+    click(&mut rt, "insert-confirm", 2.5);
     assert!(
         rt.state.docs[0]
             .edit
             .text
             .contains("src=\"coast%20%26%20sea.svg\"")
+    );
+    assert!(
+        rt.state.docs[0]
+            .edit
+            .text
+            .contains("alt=\"Coast &amp; sea\"")
     );
     rt.state.docs[0].edit.undo();
     click(&mut rt, "insert-image", 3.0);

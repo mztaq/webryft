@@ -5,6 +5,7 @@ mod commands;
 mod discord;
 mod formatting;
 mod icons;
+mod insertion;
 mod preview;
 mod recovery;
 mod session;
@@ -32,6 +33,15 @@ fn spec() -> AppSpec<State> {
                 s.settings = true;
                 s.session.light = true;
             }),
+            ("table", |s| {
+                s.create(0);
+                s.begin_insert(insertion::Kind::Table, None, &mut rune::Tx::default());
+            }),
+            ("table-light", |s| {
+                s.create(0);
+                s.session.light = true;
+                s.begin_insert(insertion::Kind::Table, None, &mut rune::Tx::default());
+            }),
         ],
         setup: Some(State::setup),
         poll: Some(State::poll),
@@ -53,7 +63,7 @@ fn main() {
     {
         eprintln!("Webryft application icon: {error}");
     }
-    let app = rune::App::new(spec());
+    let app = rune::App::new(spec()).titlebar(rune::Titlebar::new(44.0));
     let handle = app.handle();
     app.app_id("org.webryft.desktop")
         .on_window(move |window| {

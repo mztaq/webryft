@@ -53,6 +53,7 @@ enum Reply {
 pub struct State {
     pub presence: crate::discord::Presence,
     pub settings: bool,
+    pub insertion: crate::insertion::InsertDialog,
     presence_status: crate::discord::Status,
     pub capture: Option<crate::capture::Capture>,
     pub preview: crate::preview::Preview,
@@ -97,6 +98,7 @@ impl Default for State {
         Self {
             presence: crate::discord::Presence::default(),
             settings: false,
+            insertion: Default::default(),
             presence_status: crate::discord::Status::Waiting,
             capture: None,
             preview: crate::preview::Preview::default(),
@@ -543,6 +545,7 @@ impl State {
     }
 
     pub fn request_close(&mut self, intent: CloseIntent) {
+        self.insertion.cancel();
         self.settings = false;
         self.palette = false;
         self.menu = None;
@@ -687,6 +690,15 @@ impl State {
     }
 
     pub fn key(&mut self, event: &KeyEvent, tx: &mut Tx) -> bool {
+        if self.insertion.is_open() {
+            if event.key == Key::Escape {
+                self.insertion.cancel();
+                return true;
+            }
+            // Dialog inputs own editing shortcuts; workspace commands must not
+            // change the source or insertion target behind the modal.
+            return matches!(&event.key, Key::Command(c) if !matches!(c.to_ascii_lowercase(), 'a' | 'c' | 'v' | 'x' | 'z' | 'y'));
+        }
         if event.key == Key::Escape {
             if self.palette {
                 self.palette = false;

@@ -22,11 +22,11 @@ This is an initial researched inventory, not an exhaustive menu-by-menu audit.
 | View > Code | Working | Native syntax colors, line numbers, bracket pairing, indentation and word wrap |
 | View > Design / Split / Live / Inspect | Working on Windows, bounded | Real WebView2 canvas; HTML/CSS source synchronization; Live scripts; source/DOM selection; limits in docs/authoring.md |
 | View > Zoom, rulers, guides, visual aids | Pending | Match visual-document controls independently |
-| Insert > headings, paragraph, link, image, table | Working, bounded | Shared icon panel/menu; source caret or visual sibling insertion; native local-media picker; custom table/link dialogs pending |
-| Insert > anchors, lists, forms, audio/video, semantic structure | Partial | Lists, email links, div/section, breaks, rules, forms/inputs/buttons and local audio/video; dedicated anchor and form-design dialogs pending |
+| Insert > headings, paragraph, link, image, table | Working, bounded | Shared icon panel/menu; native table grid/count/caption/header, link text/target and image alt/decorative dialogs; source caret or visual sibling insertion; native local-media picker |
+| Insert > anchors, lists, forms, audio/video, semantic structure | Partial | Native list/email/form-action/field/button/media options; div/section, breaks and rules; dedicated anchors and full form designer pending |
 | Canvas > right-click actions | Working, bounded | Direct text edit, source, properties, insert, parent selection, duplicate/delete; balanced source patches and undo; duplicate IDs rejected |
 | Format / Modify > text, lists, attributes, page properties | Partial | Source-preserving leaf text/standard attributes/element CSS; structural list and page-property dialogs pending |
-| Table > rows/columns, merge/split, header, caption, dimensions | Pending | Two-column table insertion with caption/header; structural table commands pending |
+| Table > rows/columns, merge/split, header, caption, dimensions | Partial | New-table grid/counts, captions and scoped row/column headers implemented; existing-table structure, merge/split and dimensions pending |
 | Find > document/project search and replace | Pending | Format and command search do not count as source search |
 | Edit > Format code | Partial | Offline HTML/CSS reindent and JSON pretty print, one undo group; raw/embedded content preserved; JavaScript/minified markup formatting pending |
 | Tools > validate, accessibility, links, spellcheck | Pending | Diagnostics and fixture coverage |
@@ -90,7 +90,9 @@ coverage and examination suitability are not claimed.
 Verified native checkpoint: metadata/title and external CSS rendering, image
 intrinsic width, table row/column spans, video controls, heading text/color edits,
 undo/redo and safe save, browser rasterization at 1x/2x, and dark/light evidence
-captures. The broad groups above remain unchecked until their complete task
+captures. A native workflow also inserts/saves/undoes/redoes a configured 4×3
+table with caption and row/column headers while preserving unrelated source.
+The broad groups above remain unchecked until their complete task
 coverage, including print output, is implemented.
 
 These checks do not claim Cambridge approval or full examination suitability.

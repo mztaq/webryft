@@ -70,15 +70,17 @@ fn icon_button(
         .child(icon(mark, 17.0).color(t.muted))
 }
 
-fn topbar(s: &State, t: Theme, width: f32, layers: &mut Vec<El>) -> El {
+fn topbar(s: &State, t: Theme, chrome: rune::ChromeInsets, layers: &mut Vec<El>) -> El {
     let mut bar = row()
         .key("app-toolbar")
         .w_full()
         .h(44.0)
-        .px(14.0)
+        .pl(14.0 + chrome.leading)
+        .pr(10.0 + chrome.trailing)
         .gap(5.0)
         .center_y()
         .fill(t.panel)
+        .window_drag()
         .child(icon(&icons::BRAND, 23.0).color(t.accent))
         .child(
             text("Webryft")
@@ -127,30 +129,7 @@ fn topbar(s: &State, t: Theme, width: f32, layers: &mut Vec<El>) -> El {
         icon_button("home", "Home", &icons::HOME, s.home, t)
             .on_press(|s: &mut State| s.home = true),
     );
-    let search = if width > 1050.0 {
-        control(
-            "command-palette",
-            "Search commands",
-            &icons::SEARCH,
-            false,
-            t,
-        )
-        .child(muted("Ctrl+Shift+P", t))
-    } else {
-        icon_button(
-            "command-palette",
-            "Search commands",
-            &icons::SEARCH,
-            false,
-            t,
-        )
-    };
-    bar.child(search.on_press_tx(|s: &mut State, tx| {
-        s.palette = true;
-        s.palette_query = rune::TextEdit::new("");
-        tx.focus("palette-input", false);
-    }))
-    .child(
+    bar.child(
         icon_button(
             "theme-toggle",
             "Switch theme",
@@ -1051,9 +1030,327 @@ fn settings(s: &State, t: Theme, height: f32, layers: &mut Vec<El>) {
         .build(&t.kit(), layers);
 }
 
+fn insert_switch(key: &str, name: &str, checked: bool, change: fn(&mut State), t: Theme) -> El {
+    row()
+        .w_full()
+        .center_y()
+        .gap(12.0)
+        .child(label(name, t))
+        .child(space())
+        .child(
+            rune_kit::Switch::new(checked)
+                .label(name)
+                .hide_label()
+                .flat()
+                .on_toggle(change)
+                .build(&t.kit())
+                .key(key.to_owned())
+                .min_w(40.0)
+                .h(30.0),
+        )
+}
+
+fn insert_dialog(s: &State, t: Theme, height: f32, layers: &mut Vec<El>) {
+    use crate::insertion::Kind;
+    let d = &s.insertion;
+    let mut body = col().w_full().padding(18.0).gap(14.0);
+    let field =
+        |key: &str,
+         name: &str,
+         edit: fn(&mut State) -> &mut rune::TextEdit,
+         value: &rune::TextEdit| { authoring_field(s, key, name, edit, value, t) };
+    match d.kind {
+        Kind::Table => {
+            body = body.child(
+                row()
+                    .w_full()
+                    .gap(14.0)
+                    .child(
+                        field("insert-first", "Rows", |s| &mut s.insertion.first, &d.first)
+                            .grow(1.0)
+                            .min_w(0.0),
+                    )
+                    .child(
+                        field(
+                            "insert-second",
+                            "Columns",
+                            |s| &mut s.insertion.second,
+                            &d.second,
+                        )
+                        .grow(1.0)
+                        .min_w(0.0),
+                    ),
+            );
+            let (rows, cols) = d.dimensions().unwrap_or((0, 0));
+            let mut grid = col().gap(4.0);
+            for r in 1..=6 {
+                let mut line = row().gap(4.0);
+                for c in 1..=8 {
+                    line = line.child(
+                        el().key(format!("table-grid-{r}-{c}"))
+                            .role("button")
+                            .label(format!("{r} rows, {c} columns"))
+                            .help(format!("{r} × {c}"))
+                            .focusable(true)
+                            .size(24.0, 20.0)
+                            .radius(3.0)
+                            .border(
+                                1.0,
+                                if r <= rows && c <= cols {
+                                    t.accent
+                                } else {
+                                    t.border
+                                },
+                            )
+                            .fill(if r <= rows && c <= cols {
+                                t.selected
+                            } else {
+                                t.canvas
+                            })
+                            .hover_fill(t.hover)
+                            .press_scale(0.94)
+                            .motion(theme::MOTION)
+                            .on_press(move |s: &mut State| {
+                                s.insertion.first = rune::TextEdit::new(r.to_string());
+                                s.insertion.second = rune::TextEdit::new(c.to_string());
+                                s.insertion.error = None;
+                            }),
+                    );
+                }
+                grid = grid.child(line);
+            }
+            body = body
+                .child(
+                    row().w_full().gap(20.0).center_y().child(grid).child(
+                        col()
+                            .gap(5.0)
+                            .child(label(format!("{rows} × {cols}"), t))
+                            .child(
+                                text("Rows include the header.")
+                                    .font(theme::LABEL)
+                                    .color(t.muted)
+                                    .wrap()
+                                    .max_w(145.0),
+                            ),
+                    ),
+                )
+                .child(field(
+                    "insert-third",
+                    "Caption (optional)",
+                    |s| &mut s.insertion.third,
+                    &d.third,
+                ))
+                .child(
+                    col()
+                        .w_full()
+                        .gap(4.0)
+                        .child(insert_switch(
+                            "table-header-row",
+                            "Header row",
+                            d.header_row,
+                            |s| s.insertion.header_row = !s.insertion.header_row,
+                            t,
+                        ))
+                        .child(insert_switch(
+                            "table-header-column",
+                            "Header column",
+                            d.header_column,
+                            |s| s.insertion.header_column = !s.insertion.header_column,
+                            t,
+                        )),
+                );
+        }
+        Kind::Link | Kind::Email => {
+            body = body
+                .child(field(
+                    "insert-first",
+                    "Text",
+                    |s| &mut s.insertion.first,
+                    &d.first,
+                ))
+                .child(field(
+                    "insert-second",
+                    if d.kind == Kind::Email {
+                        "Email address"
+                    } else {
+                        "Destination"
+                    },
+                    |s| &mut s.insertion.second,
+                    &d.second,
+                ));
+            if d.kind == Kind::Link {
+                body = body.child(insert_switch(
+                    "insert-option",
+                    "Open in a new tab",
+                    d.option,
+                    |s| s.insertion.option = !s.insertion.option,
+                    t,
+                ));
+            }
+        }
+        Kind::Ordered | Kind::Unordered => {
+            body = body
+                .child(muted("Items · one per line", t))
+                .child(
+                    rune::text_input(&d.first, theme::BODY)
+                        .key("insert-first")
+                        .label("List items, one per line")
+                        .color(t.text)
+                        .caret(t.accent, t.selected)
+                        .on_edit(|s: &mut State| &mut s.insertion.first)
+                        .on_submit(|s: &mut State, _| s.insertion.first.insert("\n"))
+                        .w_full()
+                        .h(150.0)
+                        .padding(8.0)
+                        .fill(t.canvas)
+                        .border(1.0, t.border)
+                        .radius(theme::RADIUS),
+                )
+                .child(
+                    row()
+                        .w_full()
+                        .gap(8.0)
+                        .child(
+                            control(
+                                "list-unordered",
+                                "Bulleted",
+                                &icons::LIST,
+                                d.kind == Kind::Unordered,
+                                t,
+                            )
+                            .on_press(|s: &mut State| s.insertion.kind = Kind::Unordered),
+                        )
+                        .child(
+                            control(
+                                "list-ordered",
+                                "Numbered",
+                                &icons::LIST_ORDERED,
+                                d.kind == Kind::Ordered,
+                                t,
+                            )
+                            .on_press(|s: &mut State| s.insertion.kind = Kind::Ordered),
+                        ),
+                );
+        }
+        Kind::Image | Kind::Video | Kind::Audio => {
+            if d.kind == Kind::Image {
+                body = body
+                    .child(field(
+                        "insert-first",
+                        "Alternative text",
+                        |s| &mut s.insertion.first,
+                        &d.first,
+                    ))
+                    .child(insert_switch(
+                        "insert-option",
+                        "Decorative image",
+                        d.option,
+                        |s| s.insertion.option = !s.insertion.option,
+                        t,
+                    ));
+            }
+            body = body.child(field(
+                "insert-second",
+                "Source",
+                |s| &mut s.insertion.second,
+                &d.second,
+            ));
+            if d.kind != Kind::Image {
+                body = body.child(muted("Native playback controls are included.", t));
+            }
+        }
+        Kind::Input => {
+            body = body
+                .child(field(
+                    "insert-first",
+                    "Label",
+                    |s| &mut s.insertion.first,
+                    &d.first,
+                ))
+                .child(field(
+                    "insert-second",
+                    "Field name",
+                    |s| &mut s.insertion.second,
+                    &d.second,
+                ))
+                .child(insert_switch(
+                    "insert-option",
+                    "Required",
+                    d.option,
+                    |s| s.insertion.option = !s.insertion.option,
+                    t,
+                ));
+        }
+        Kind::Button => {
+            body = body
+                .child(field(
+                    "insert-first",
+                    "Text",
+                    |s| &mut s.insertion.first,
+                    &d.first,
+                ))
+                .child(insert_switch(
+                    "insert-option",
+                    "Submit form",
+                    d.option,
+                    |s| s.insertion.option = !s.insertion.option,
+                    t,
+                ));
+        }
+        Kind::Form => {
+            body = body
+                .child(field(
+                    "insert-first",
+                    "Action URL (optional)",
+                    |s| &mut s.insertion.first,
+                    &d.first,
+                ))
+                .child(insert_switch(
+                    "insert-option",
+                    "Use POST",
+                    d.option,
+                    |s| s.insertion.option = !s.insertion.option,
+                    t,
+                ));
+        }
+    }
+    if let Some(error) = &d.error {
+        body = body.child(text(error).font(theme::LABEL).color(t.danger).wrap());
+    }
+    let footer = row()
+        .w_full()
+        .gap(8.0)
+        .justify_end()
+        .padding(12.0)
+        .child(
+            control("insert-cancel", "Cancel", &icons::CLOSE, false, t)
+                .on_press(|s: &mut State| s.insertion.cancel()),
+        )
+        .child(
+            control("insert-confirm", "Insert", &icons::PLUS, true, t)
+                .default_button()
+                .on_press_tx(|s: &mut State, tx| s.confirm_insert(tx)),
+        );
+    Dialog::new("insert-dialog", d.kind.title())
+        .open(true)
+        .width(460.0)
+        .fit()
+        .click_outside(false)
+        .child(
+            body.max_h((height - 170.0).max(200.0))
+                .scroll(ScrollSpec::default()),
+        )
+        .footer(footer)
+        .on_close(|s: &mut State| s.insertion.cancel())
+        .build(&t.kit(), layers);
+}
+
 fn overlays(s: &State, t: Theme, height: f32) -> Vec<El> {
     let mut layers = Vec::new();
     canvas_menu(s, t, &mut layers);
+    if s.insertion.is_open() {
+        insert_dialog(s, t, height, &mut layers);
+    }
     if s.settings {
         settings(s, t, height, &mut layers);
     }
@@ -1189,6 +1486,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     s.preview_visibility();
     let t = Theme::new(!s.session.light);
     cx.foreground(t.text);
+    cx.caption_color(t.muted);
     cx.press_on_return();
     cx.tab_into_view();
     cx.focus_ring(2.0, 1.5, t.accent);
@@ -1256,7 +1554,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
             .on_press(|s: &mut State| s.left = !s.left),
         );
     let mut layers = overlays(s, t, height);
-    let toolbar = topbar(s, t, width, &mut layers);
+    let toolbar = topbar(s, t, cx.chrome_insets(), &mut layers);
     let base = col()
         .key("webryft")
         .w_full()
