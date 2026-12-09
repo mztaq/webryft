@@ -29,6 +29,15 @@ impl Mode {
 }
 
 pub struct Preview {
+    editing: bool,
+    pending_mode: Option<Mode>,
+    worker: Option<crate::synchronization::Worker>,
+    edit_epoch: u64,
+    preparing: Option<(u64, u64)>,
+    first_pending: Option<f64>,
+    live_page: Option<Page>,
+    live_started: bool,
+    force_refresh: bool,
     form_selection: Option<usize>,
     text_baseline: String,
     attribute_baseline: String,
@@ -40,6 +49,7 @@ pub struct Preview {
     parent: Option<isize>,
     pub host: Option<Host>,
     pub snapshot: Option<rune::image::Image>,
+    snapshots: [Option<(u64, rune::image::Image)>; 2],
     images: Option<rune::image::ImageCache>,
     sender: mpsc::Sender<Event>,
     receiver: mpsc::Receiver<Event>,
@@ -66,6 +76,15 @@ impl Default for Preview {
     fn default() -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
+            editing: false,
+            pending_mode: None,
+            worker: None,
+            edit_epoch: 0,
+            preparing: None,
+            first_pending: None,
+            live_page: None,
+            live_started: false,
+            force_refresh: false,
             form_selection: None,
             text_baseline: String::new(),
             attribute_baseline: String::new(),
@@ -77,6 +96,7 @@ impl Default for Preview {
             parent: None,
             host: None,
             snapshot: None,
+            snapshots: [None, None],
             images: None,
             sender,
             receiver,
@@ -174,7 +194,79 @@ impl State {
             None
         }
     }
+    pub fn set_mode(&mut self, mode: Mode, tx: &mut Tx) {
+        if mode != Mode::Code && self.preview_index().is_none() {
+            return;
+        }
+        self.preview.pending_mode = None;
+        if mode != self.preview.mode
+            && self.preview.editing
+            && matches!(self.preview.mode, Mode::Design | Mode::Split)
+            && let Some(host) = &self.preview.host
+        {
+            // Flush a browser draft before hiding its context. Ordinary warm
+            // switches take the immediate path; only active text editing waits
+            // for an asynchronous final text + committed acknowledgement.
+            self.preview.pending_mode = Some(mode);
+            if let Err(error) = host.commit_text(self.preview.revision) {
+                self.preview.pending_mode = None;
+                self.notice(error, true);
+            }
+            return;
+        }
+        self.preview.mode = mode;
+        self.activate_preview();
+        self.preview_visibility();
+        tx.request_poll();
+        tx.request_urgent_frame();
+    }
+    fn activate_preview(&mut self) {
+        let mode_changed = self.preview.rendered_mode != self.preview.mode;
+        if mode_changed {
+            self.preview.snapshot = self.preview.snapshots
+                [usize::from(self.preview.mode == Mode::Live)]
+            .as_ref()
+            .filter(|(rev, _)| *rev == self.preview.revision)
+            .map(|(_, image)| image.clone());
+            if self.preview.mode != Mode::Code
+                && let Some(host) = &self.preview.host
+                && let Err(e) = host.activate(self.preview.mode == Mode::Live)
+            {
+                self.notice(e, true);
+            }
+            self.preview.rendered_mode = self.preview.mode;
+        }
+        if self.preview.mode == Mode::Live
+            && !self.preview.live_started
+            && let (Some(host), Some(page)) = (&self.preview.host, &self.preview.live_page)
+        {
+            if let Err(e) = host.prepare(page.clone()) {
+                self.notice(e, true);
+            }
+            self.preview.live_started = true;
+        }
+        if let Some(host) = &self.preview.host {
+            self.preview.loaded = host
+                .ready(self.preview.revision)
+                .then_some(self.preview.revision);
+            if mode_changed
+                && matches!(self.preview.mode, Mode::Design | Mode::Split)
+                && self.preview.loaded.is_some()
+            {
+                let _ = host.restore_selection(self.preview.revision);
+            }
+            if mode_changed
+                && self.preview.snapshot.is_none()
+                && self.preview.mode != Mode::Code
+                && self.preview.loaded.is_some()
+            {
+                let _ = host.capture();
+            }
+        }
+    }
     pub fn refresh_preview(&mut self, tx: &mut Tx) {
+        self.preview.force_refresh = true;
+        self.preview.edit_epoch += 1;
         self.preview.pending = Some(tx.clock());
         tx.request_poll();
     }
@@ -211,10 +303,14 @@ impl State {
     pub fn source_changed(&mut self, tx: &mut Tx) {
         self.preview.visual_selection = false;
         self.checkpoint_active();
-        self.preview.pending = Some(tx.clock() + 0.25);
+        self.preview.edit_epoch += 1;
+        let now = tx.clock();
+        let first = *self.preview.first_pending.get_or_insert(now);
+        let due = (now + 0.075).min(first + 0.150);
+        self.preview.pending = Some(due);
         tx.wake_after_key(
             rune::WakeKey::new(0x5752594654505256),
-            Duration::from_millis(250),
+            Duration::from_secs_f64((due - now).max(0.0)),
         );
     }
     pub fn select_element(&mut self, id: usize) {
@@ -366,7 +462,10 @@ impl State {
                         continue;
                     }
                     if let Some(images) = &self.preview.images {
-                        self.preview.snapshot = Some(images.load(bytes));
+                        let image = images.load(bytes);
+                        self.preview.snapshots[usize::from(self.preview.mode == Mode::Live)] =
+                            Some((revision, image.clone()));
+                        self.preview.snapshot = Some(image);
                     }
                     if let Some(request) = &mut self.capture {
                         request.browser_arrived();
@@ -404,6 +503,7 @@ impl State {
                     }
                 }
                 Event::Error(e) => {
+                    self.preview.pending_mode = None;
                     if self.capture.is_some() {
                         eprintln!("Native preview error: {e}");
                         tx.close_window();
@@ -413,8 +513,19 @@ impl State {
                 }
                 Event::Message(value) => {
                     if value["revision"].as_u64() != Some(self.preview.revision)
-                        || self.preview.mode == Mode::Live
+                        || matches!(self.preview.mode, Mode::Live | Mode::Code)
                     {
+                        continue;
+                    }
+                    if value["operation"] == "editing" {
+                        self.preview.editing = value["value"].as_bool() == Some(true);
+                        continue;
+                    }
+                    if value["operation"] == "committed" {
+                        self.preview.editing = false;
+                        if let Some(mode) = self.preview.pending_mode.take() {
+                            self.set_mode(mode, tx);
+                        }
                         continue;
                     }
                     let Some(id) = value["id"].as_u64().and_then(|n| usize::try_from(n).ok())
@@ -437,16 +548,21 @@ impl State {
                     }
                     match value["operation"].as_str() {
                         Some("select") => {
-                            self.tools = crate::authoring::ToolPanel::Properties;
+                            let passive = value["passive"].as_bool() == Some(true);
+                            if !passive {
+                                self.tools = crate::authoring::ToolPanel::Properties;
+                            }
                             let node = &self
                                 .preview
                                 .model
                                 .as_ref()
                                 .expect("validated model")
                                 .elements[id];
-                            self.docs[target].edit.anchor = node.opening.start;
-                            self.docs[target].edit.focus = node.opening.end;
-                            if let Some(host) = &self.preview.host {
+                            if !passive {
+                                self.docs[target].edit.anchor = node.opening.start;
+                                self.docs[target].edit.focus = node.opening.end;
+                            }
+                            if !passive && let Some(host) = &self.preview.host {
                                 let _ = host.capture();
                             }
                             self.preview.selected = Some(id);
@@ -561,15 +677,43 @@ impl State {
         let Some(target) = self.preview_index() else {
             return changed;
         };
-        if self.home || self.preview.mode == Mode::Code {
+        if self.home {
             return changed;
         }
         if self.preview.host.is_none() && self.preview.parent.is_some() {
             self.start_preview();
         }
+        self.activate_preview();
+        // Drain prepared source snapshots, accepting only the exact current
+        // document/epoch/buffer. Slow old jobs cannot overwrite later typing.
+        let mut prepared = None;
+        if let Some(worker) = &self.preview.worker {
+            while let Ok(result) = worker.results.try_recv() {
+                prepared = Some(result);
+            }
+        }
+        if let Some(result) = prepared {
+            match result {
+                Ok(result)
+                    if result.document == self.docs[target].id
+                        && result.epoch == self.preview.edit_epoch
+                        && result.model.source == self.docs[target].edit.text =>
+                {
+                    self.preview.preparing = None;
+                    self.accept_prepared(result, tx);
+                    changed = true;
+                }
+                Ok(_) => {
+                    self.preview.preparing = None;
+                }
+                Err(error) => {
+                    self.preview.preparing = None;
+                    self.notice(error, true);
+                }
+            }
+        }
         let doc = &self.docs[target];
-        let switched =
-            self.preview.document != doc.id || self.preview.rendered_mode != self.preview.mode;
+        let switched = self.preview.document != doc.id;
         if !switched
             && self
                 .preview
@@ -583,10 +727,9 @@ impl State {
         if !switched && self.preview.pending.is_some_and(|due| due > now) {
             return changed;
         }
-        self.preview.pending = None;
-        let model = Html::parse(&doc.edit.text);
-        self.preview.revision += 1;
-        self.preview.loaded = None;
+        if self.preview.preparing == Some((self.preview.edit_epoch, doc.id)) {
+            return changed;
+        }
         let root = self
             .project_root
             .clone()
@@ -597,24 +740,12 @@ impl State {
                     .and_then(|p| p.parent().map(|p| p.to_owned()))
             })
             .unwrap_or_else(|| std::env::temp_dir().join("webryft-unsaved-preview"));
-        if !root.exists()
-            && let Err(e) = std::fs::create_dir_all(&root)
-        {
-            self.notice(format!("Preview folder: {e}"), true);
-            return true;
-        }
         let relative = doc
             .path
             .as_ref()
             .and_then(|p| p.strip_prefix(&root).ok())
-            .unwrap_or_else(|| std::path::Path::new("index.html"));
-        let url = match websmith_renderer::document_url(relative, self.preview.revision) {
-            Ok(u) => u,
-            Err(e) => {
-                self.notice(e, true);
-                return true;
-            }
-        };
+            .unwrap_or_else(|| std::path::Path::new("index.html"))
+            .to_owned();
         let mut overrides = BTreeMap::new();
         for d in &self.docs {
             if d.language() == "CSS"
@@ -627,34 +758,106 @@ impl State {
                 );
             }
         }
-        self.preview.root = Some(root.clone());
-        let page = Page {
+        let request = crate::synchronization::Request {
+            epoch: self.preview.edit_epoch,
+            document: doc.id,
+            source: doc.edit.text.clone(),
             root,
-            url,
-            html: if self.preview.mode == Mode::Live {
-                model.source.clone()
-            } else {
-                model.preview()
-            },
-            revision: self.preview.revision,
-            live: self.preview.mode == Mode::Live,
+            relative,
             overrides,
         };
-        let document = doc.id;
-        if let Some(host) = &self.preview.host
-            && let Err(e) = host.load(page)
-        {
-            self.notice(e, true);
+        self.preview.preparing = Some((self.preview.edit_epoch, doc.id));
+        self.preview.pending = None;
+        self.preview.first_pending = None;
+        if self.preview.parent.is_some() {
+            if self.preview.worker.is_none()
+                && let Some(wake) = self.preview_waker()
+            {
+                match crate::synchronization::Worker::new(wake) {
+                    Ok(worker) => self.preview.worker = Some(worker),
+                    Err(e) => {
+                        self.notice(e, true);
+                        return true;
+                    }
+                }
+            }
+            if let Some(worker) = &self.preview.worker
+                && let Err(e) = worker.submit(request)
+            {
+                self.notice(e, true);
+            }
+        } else {
+            // Headless source transforms use the same pure preparation function;
+            // actual desktop windows always prepare on the background worker.
+            match crate::synchronization::prepare(request) {
+                Ok(prepared) => {
+                    self.preview.preparing = None;
+                    self.accept_prepared(prepared, tx);
+                }
+                Err(e) => self.notice(e, true),
+            }
         }
+        true
+    }
+    fn accept_prepared(&mut self, prepared: crate::synchronization::Prepared, _tx: &mut Tx) {
+        let switched = self.preview.document != prepared.document;
+        if switched || self.preview.force_refresh {
+            self.preview.editing = false;
+            self.preview.pending_mode = None;
+        }
+        self.preview.revision += 1;
+        self.preview.loaded = None;
+        let url = match websmith_renderer::document_url(&prepared.relative, self.preview.revision) {
+            Ok(url) => url,
+            Err(e) => {
+                self.notice(e, true);
+                return;
+            }
+        };
+        let live = Page {
+            root: prepared.root.clone(),
+            url: url.clone(),
+            html: prepared.model.source.clone(),
+            revision: self.preview.revision,
+            live: true,
+            overrides: prepared.overrides.clone(),
+        };
+        let design = Page {
+            root: prepared.root.clone(),
+            url,
+            html: prepared.design,
+            revision: self.preview.revision,
+            live: false,
+            overrides: prepared.overrides,
+        };
+        if let Some(host) = &self.preview.host {
+            if switched || self.preview.force_refresh {
+                host.invalidate();
+            }
+            if let Err(e) = host.prepare(design) {
+                self.notice(e, true);
+                return;
+            }
+            if (self.preview.live_started || self.preview.mode == Mode::Live)
+                && let Err(e) = host.prepare(live.clone())
+            {
+                self.notice(e, true);
+                return;
+            }
+            if self.preview.mode == Mode::Live {
+                self.preview.live_started = true;
+            }
+        }
+        self.preview.force_refresh = false;
+        self.preview.live_page = Some(live);
+        self.preview.root = Some(prepared.root);
         if switched || !self.preview.visual_selection {
             self.preview.selected = None;
             self.preview.form_selection = None;
             self.preview.computed.clear();
         }
         self.preview.visual_selection = false;
-        self.preview.document = document;
-        self.preview.rendered_mode = self.preview.mode;
-        self.preview.model = Some(model);
-        true
+        self.preview.document = prepared.document;
+        self.preview.model = Some(prepared.model);
     }
 }

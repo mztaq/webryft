@@ -8,7 +8,7 @@ claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 - Root workspace: formatting, compilation, Clippy with warnings denied, all eleven
   tests and the preserved `websmith-app` release build passed with Rust 1.99.1.
 - Rune: `scripts/verify-rune.ps1` passed with pinned Rust 1.99.1. It runs
-  formatting, all-target compilation, strict Clippy, thirty-seven application tests,
+  formatting, all-target compilation, strict Clippy, thirty-nine application tests,
   release, eighteen headless PNG/JSON captures, six native authoring/workspace
   cases and the native Windows frame verifier.
 - All eighteen headless element trees have empty warnings lists; the script fails
@@ -17,6 +17,13 @@ claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 - Real WebView2 tests verify local CSS/SVG loading, metadata/title, table spans,
   video controls, source-linked selection, text edits, unsaved stylesheet
   responses, Live script execution, 200% rasterization and rapid navigation.
+- Retained-controller tests assert two navigations across patches/mode changes,
+  a shared environment, exact scroll/caret/form preservation, stable DOM identity,
+  one Live script execution and isolation of editing bindings from page JavaScript.
+  Passive synchronization preserves the user's tool choice and source caret.
+  Continued visual typing survives an older source echo, republishes the newer
+  draft and preserves its caret. Leaving an active visual edit waits for the
+  final source acknowledgement; stale acknowledgements cannot change the view.
 - The actual Rune desktop window replays heading text/color edits, save,
   undo/redo, a configured 4×3 table with caption/row/column headers, Insert/Format
   actions and all four view switches. The saved HTML matches the expected
@@ -119,6 +126,11 @@ Artifacts are under `experimental/rune/artifacts/`. CI uploads the native
 browser images, workspace images, element trees, workflow logs and evidence JSON.
 
 ## Performance scope
+
+The current retained-controller measurements, methodology, raw sample summaries,
+engine comparisons and remaining 16.7 ms/frame limits are recorded in
+[view performance](performance-views.md). The following samples predate that
+optimization and must not be read as measurements of the current build.
 
 The 2026-12-08 release welcome-window sample observed 80.73 MiB working set,
 62.55 MiB private memory and 234.375 ms of process CPU over 10.019 seconds after

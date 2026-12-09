@@ -26,6 +26,63 @@ fn sync(s: &mut State) {
 }
 
 #[test]
+fn pending_view_change_waits_for_the_final_visual_source_acknowledgement() {
+    let mut s = authoring("<h1>Original</h1>");
+    let id = select(&mut s, "h1");
+    s.preview
+        .sender
+        .send(Event::Message(
+            serde_json::json!({"revision":s.preview.revision,"operation":"editing","value":true}),
+        ))
+        .unwrap();
+    sync(&mut s);
+    assert!(s.preview.editing);
+    s.preview.pending_mode = Some(Mode::Live);
+    s.preview.sender.send(Event::Message(serde_json::json!({"revision":s.preview.revision,"id":id,"operation":"text","value":"Final draft"}))).unwrap();
+    sync(&mut s);
+    assert_eq!(s.preview.mode, Mode::Split);
+    assert_eq!(s.docs[0].edit.text, "<h1>Final draft</h1>");
+    s.preview
+        .sender
+        .send(Event::Message(
+            serde_json::json!({"revision":s.preview.revision-1,"operation":"committed"}),
+        ))
+        .unwrap();
+    sync(&mut s);
+    assert_eq!(s.preview.mode, Mode::Split);
+    s.preview
+        .sender
+        .send(Event::Message(
+            serde_json::json!({"revision":s.preview.revision,"operation":"committed"}),
+        ))
+        .unwrap();
+    sync(&mut s);
+    assert_eq!(s.preview.mode, Mode::Live);
+    assert!(!s.preview.editing);
+    commands::execute(&mut s, Action::Undo, &mut Tx::default());
+    assert_eq!(s.docs[0].edit.text, "<h1>Original</h1>");
+}
+
+#[test]
+fn passive_canvas_sync_preserves_tool_choice_and_source_caret() {
+    let mut s = authoring("<html><body><h1 id='title'>Coast</h1></body></html>");
+    let id = select(&mut s, "h1");
+    s.tools = crate::authoring::ToolPanel::Insert;
+    s.docs[0].edit.anchor = 5;
+    s.docs[0].edit.focus = 5;
+    s.preview.sender.send(Event::Message(serde_json::json!({"revision":s.preview.revision,"id":id,"operation":"select","passive":true,"text":"Coast","computed":{}}))).unwrap();
+    sync(&mut s);
+    assert_eq!((s.docs[0].edit.anchor, s.docs[0].edit.focus), (5, 5));
+    assert!(s.tools == crate::authoring::ToolPanel::Insert);
+    let revision = s.preview.revision;
+    for mode in Mode::ALL {
+        s.set_mode(mode, &mut Tx::default());
+        sync(&mut s);
+        assert_eq!(s.preview.revision, revision, "mode switch reparsed source");
+    }
+}
+
+#[test]
 fn visual_authoring_preserves_source_and_undo_through_safe_save() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("index.html");

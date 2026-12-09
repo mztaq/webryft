@@ -210,7 +210,7 @@ try {
     $tableLines += @('    </tbody>', '</table>')
     $newline = if ($original.Contains("`r`n")) { "`r`n" } else { "`n" }
     $table = $tableLines -join $newline
-    $expected = $expected.Replace('</body>', "$newline$table$newline</body>")
+    $expected = $expected.Replace('Coastal science &amp; discovery</h1>', "Coastal science &amp; discovery</h1>$newline$table$newline")
     $saved = [IO.File]::ReadAllBytes((Join-Path $site 'index.html'))
     if ([Convert]::ToBase64String($saved) -cne [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($expected))) { throw 'Actual authoring workflow did not preserve the expected HTML bytes' }
     if ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $site 'styles/site.css'))) -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $fixture 'styles/site.css')))) { throw 'Visual element style changed an unrelated stylesheet' }

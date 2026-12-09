@@ -31,6 +31,11 @@ show Webryft branding; internal legacy crate names are deliberately stable.
 - WebView2 native child canvas, Code/Design/Split/Live modes, asynchronous local
   resources and unsaved HTML/CSS responses. A CSS source tab can retain its HTML
   preview. Script execution is blocked in Design/Split and enabled in Live.
+- Persistent Design/Live controllers in a shared WebView2 environment, background
+  coalesced preparation, bounded debounce, context/revision-fenced batched IPC and
+  incremental DOM/CSS synchronization. Warm view changes avoid navigation;
+  unchanged browser state survives ordinary edits. [Measured limits](performance-views.md)
+  include startup, switching, synchronization, frames, memory and isolated engines.
 - Direct canvas selection/double-click text editing, native right-click menu,
   standard attributes/element CSS and balanced duplicate/delete patches through
   shared source undo. The browser DOM tree is deliberately removed.
@@ -53,8 +58,9 @@ show Webryft branding; internal legacy crate names are deliberately stable.
   additional animation/interaction coverage.
 - Feature-by-feature Expression Web/Dreamweaver audit and exhaustive Cambridge
   task coverage, including print evidence and complete table structure commands.
-- Cold/warm startup, idle CPU/memory, typing and frame timing measurements on
-  documented hardware; local visual review; all relevant CI checks on the PR head.
+- Broader cold-cache, large-file typing and frame-time measurements across
+  hardware; full end-to-end switching below 16.7 ms remains a measurement gate.
+  Local visual review and all relevant CI checks on every published PR head.
 
 Save uses a sibling temporary file, flushes it, compares expected bytes, then
 renames it over the original. Save As refuses an existing destination. Conflict

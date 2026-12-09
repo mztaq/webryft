@@ -6,10 +6,12 @@ mod discord;
 mod formatting;
 mod icons;
 mod insertion;
+mod performance;
 mod preview;
 mod recovery;
 mod session;
 mod state;
+mod synchronization;
 mod theme;
 mod workspace;
 
@@ -63,7 +65,31 @@ fn main() {
     {
         eprintln!("Webryft application icon: {error}");
     }
-    let app = rune::App::new(spec()).titlebar(rune::Titlebar::new(44.0));
+    let mut app = rune::App::new(spec()).titlebar(rune::Titlebar::new(44.0));
+    if performance::enabled()
+        && std::env::var("WEBRYFT_PROFILE_FRAME_LATENCY").as_deref() == Ok("1")
+    {
+        app = app.frame_latency(1);
+    }
+    if performance::enabled() {
+        app = app
+            .on_frame_encoded(performance::encoded)
+            .on_frame_presented(performance::presented)
+            .on_frame_drawn(|rt| {
+                if let Some(p) = &rt.state.performance {
+                    let ready = rt.state.preview.mode == preview::Mode::Code
+                        || (rt.state.preview.ready()
+                            && rt.state.preview_index().is_some_and(|i| {
+                                rt.state
+                                    .preview
+                                    .model
+                                    .as_ref()
+                                    .is_some_and(|m| m.source == rt.state.docs[i].edit.text)
+                            }));
+                    p.drawn(rt.state.preview.mode, ready);
+                }
+            });
+    }
     let handle = app.handle();
     app.app_id("org.webryft.desktop")
         .on_window(move |window| {

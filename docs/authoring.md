@@ -3,9 +3,20 @@
 Open an HTML file or project and choose Code, Design, Split or Live above the
 document. Code uses Rune's editor. Design selects actual HTML elements and
 supports double-click editing of simple text. Split keeps source and the website
-visible together; unsaved source changes synchronize after 250 ms of quiet.
+visible together; unsaved source changes prepare on a background worker after
+75 ms of quiet, capped at 150 ms during continuous typing.
 Live enables authored scripts and normal website interaction. Relative pages open
 within the project; user-initiated external links use the system handler.
+
+Design and Live retain separate WebView2 controllers sharing one environment.
+Opening HTML prewarms Design even in Code; Live scripts first run only when Live
+is explicitly selected. Switching a synchronized document changes visibility and
+bounds without navigation. Ordinary HTML and CSS edits patch the retained DOM
+and stylesheets. Revisions fence both background results and browser messages;
+intermediate queued revisions are coalesced. See [measurements](performance-views.md).
+If visual text is still being edited or synchronized, switching views first
+flushes that draft to source. Older source echoes preserve newer typing and its
+caret; ordinary synchronized view changes retain the immediate path.
 
 Home is the default empty workspace; no example website opens automatically.
 File contains Home, new-file and project actions. Document tabs are the sole open
@@ -74,8 +85,16 @@ existing theme and spring tokens; reduced motion follows the user's preference.
 - Dynamic Live DOM editing and visual editing of script-generated nodes are pending.
 - UTF-8 source documents retain the existing 16 MiB limit. Local preview assets
   are limited to 128 MiB each, with at most 64 simultaneous deferred requests.
-- The website is reloaded after source edits; form state and scroll are not a
-  persistent browser session. There is no page-serialization fallback.
+- Ordinary source patches preserve browser scroll, unchanged element identity,
+  form values, focused input selection and unchanged Live runtime subtrees. This
+  is best effort when source removes/replaces a selected element or changes its
+  defaults. Changing the document, Live scripts, base/meta markup or explicitly
+  refreshing requires navigation and resets that browser session. Each mode
+  family retains its own scroll/form state. There is no page-serialization fallback.
+- Live runtime DOM remains a preview, not editable source. Script-generated
+  elements are never serialized back into the document. Design's private editing
+  API lives in an isolated JavaScript world; webpage messaging and host objects
+  are disabled. Browser sandboxing, SmartScreen and GPU defaults are unchanged.
 - Full CSS selector editing, table structure commands, publishing, LSP, terminal,
   Git and full Dreamweaver/Expression Web parity remain open.
 

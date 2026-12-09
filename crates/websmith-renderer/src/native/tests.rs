@@ -61,7 +61,11 @@ impl Drop for Window {
     }
 }
 
-fn wait(host: &Host, events: &mpsc::Receiver<Event>, predicate: impl Fn(&Event) -> bool) -> Event {
+fn wait(
+    host: &Host,
+    events: &mpsc::Receiver<Event>,
+    mut predicate: impl FnMut(&Event) -> bool,
+) -> Event {
     let deadline = Instant::now() + Duration::from_secs(45);
     loop {
         unsafe {
@@ -118,7 +122,17 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
         .join("../../tests/fixtures/igcse-site")
         .canonicalize()
         .unwrap();
-    let source = std::fs::read_to_string(root.join("index.html")).unwrap();
+    let source = std::fs::read_to_string(root.join("index.html"))
+        .unwrap()
+        .replace(
+            "document.getElementById('live-status')",
+            "window.scriptRuns=(window.scriptRuns||0)+1;document.getElementById('live-status')",
+        )
+        .replace(
+            "</body>",
+            "<input id=\"persistent\" value=\"initial\"><div style=\"height:2000px\"></div></body>",
+        );
+    let fixture_source = std::fs::read_to_string(root.join("index.html")).unwrap();
     let html = websmith_html::Html::parse(&source);
     let page = Page {
         root: root.clone(),
@@ -229,12 +243,26 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     assert_eq!(u32::from_be_bytes(png[20..24].try_into().unwrap()), 800);
     std::fs::write(artifacts.join("design-browser-2x.png"), png).unwrap();
     host.layout([0.0, 0.0, 1000.0, 760.0], 1.0, true).unwrap();
+    let restored = Instant::now() + Duration::from_secs(5);
+    while evaluate(&host, &events, "innerWidth") != 1000 {
+        assert!(
+            Instant::now() < restored,
+            "Viewport did not return from 2x rasterization"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+
     std::fs::write(
         artifacts.join("browser-evidence.json"),
         serde_json::to_vec_pretty(&evidence).unwrap(),
     )
     .unwrap();
     // An unsaved stylesheet is served from memory, without changing the fixture.
+    let before = evaluate(
+        &host,
+        &events,
+        "window.savedRoot=document.documentElement;window.savedHeading=document.getElementById('headline');document.getElementById('persistent').value='draft';document.getElementById('persistent').focus({preventScroll:true});document.getElementById('persistent').setSelectionRange(1,3);scrollTo(0,200);({scroll:scrollY})",
+    );
     let mut page = page;
     page.revision = 2;
     page.html = page.html.replace(
@@ -252,6 +280,22 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
         evaluate(&host, &events, "getComputedStyle(document.body).color"),
         "rgb(1, 2, 3)"
     );
+    let retained = evaluate(
+        &host,
+        &events,
+        "({root:window.savedRoot===document.documentElement,heading:window.savedHeading===document.getElementById('headline'),value:document.getElementById('persistent').value,caret:[document.activeElement.selectionStart,document.activeElement.selectionEnd],scroll:scrollY,agent:typeof globalThis.__webryftAgent,binding:typeof globalThis.__webryft_emit})",
+    );
+    assert_eq!(retained["root"], true);
+    assert_eq!(retained["heading"], true);
+    assert_eq!(retained["value"], "draft");
+    assert_eq!(retained["caret"], serde_json::json!([1, 3]));
+    assert!(before["scroll"].as_f64().unwrap() > 0.0);
+    assert_eq!(
+        retained["scroll"], before["scroll"],
+        "CSS synchronization moved the viewport"
+    );
+    assert_eq!(retained["agent"], "undefined");
+    assert_eq!(retained["binding"], "undefined");
     page.live = true;
     page.html = source.clone();
     page.revision = 3;
@@ -265,6 +309,11 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
             "document.getElementById('live-status').textContent"
         ),
         "Live site ready"
+    );
+    evaluate(
+        &host,
+        &events,
+        "window.liveRoot=document.documentElement;document.getElementById('persistent').value='live draft';true",
     );
     // Cancelled older loads can complete after a new Page is queued. Only the
     // latest navigation/revision pair may report a load or a failure.
@@ -287,9 +336,132 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
         ),
         "Revision 12"
     );
+    let live = evaluate(
+        &host,
+        &events,
+        "({root:window.liveRoot===document.documentElement,runs:window.scriptRuns,status:document.getElementById('live-status').textContent,value:document.getElementById('persistent').value,agent:typeof globalThis.__webryftAgent,binding:typeof globalThis.__webryft_emit})",
+    );
+    assert_eq!(live["root"], true);
+    assert_eq!(live["runs"], 1);
+    assert_eq!(live["status"], "Live site ready");
+    assert_eq!(live["value"], "live draft");
+    assert_eq!(live["agent"], "undefined");
+    assert_eq!(live["binding"], "undefined");
+    host.activate(false).unwrap();
+    assert!(host.ready(2));
+    assert_eq!(
+        evaluate(
+            &host,
+            &events,
+            "document.getElementById('persistent').value"
+        ),
+        "draft"
+    );
+    host.activate(true).unwrap();
+    assert!(host.ready(12));
+    assert_eq!(
+        evaluate(
+            &host,
+            &events,
+            "document.getElementById('persistent').value"
+        ),
+        "live draft"
+    );
+    assert_eq!(host.metrics()["navigations"], 2);
+    assert_eq!(host.metrics()["shared_environment"], true);
+    // Keep typing after an input event was submitted but before its source echo
+    // arrives. That older echo must preserve the newer draft and native caret.
+    host.activate(false).unwrap();
+    host.edit_text(id, 2).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while evaluate(
+        &host,
+        &events,
+        "document.getElementById('headline').isContentEditable",
+    ) != true
+    {
+        assert!(Instant::now() < deadline, "Draft editor did not activate");
+    }
+    host.evaluate(30, "const n=document.getElementById('headline');n.textContent='First draft';n.dispatchEvent(new InputEvent('input',{bubbles:true}));").unwrap();
+    wait(
+        &host,
+        &events,
+        |e| matches!(e, Event::Message(v) if v["operation"]=="text" && v["value"]=="First draft"),
+    );
+    evaluate(
+        &host,
+        &events,
+        "(()=>{const n=document.getElementById('headline');n.textContent='Second draft';const r=document.createRange();r.setStart(n.firstChild,3);r.collapse(true);getSelection().removeAllRanges();getSelection().addRange(r);return n.textContent})()",
+    );
+    let mut draft_page = Page {
+        live: false,
+        revision: 13,
+        html: websmith_html::Html::parse(
+            &source.replace("A closer look at our coast.", "First draft"),
+        )
+        .preview(),
+        ..page.clone()
+    };
+    host.load(draft_page.clone()).unwrap();
+    let mut loaded = false;
+    let mut republished = false;
+    wait(&host, &events, |e| {
+        loaded |= matches!(e, Event::Loaded(13));
+        republished |= matches!(e, Event::Message(v) if v["operation"]=="text" && v["revision"]==13 && v["value"]=="Second draft");
+        loaded && republished
+    });
+    let draft = evaluate(
+        &host,
+        &events,
+        "({text:document.getElementById('headline').textContent,editing:document.getElementById('headline').isContentEditable,caret:getSelection().anchorOffset})",
+    );
+    assert_eq!(draft["text"], "Second draft");
+    assert_eq!(draft["editing"], true);
+    assert_eq!(draft["caret"], 3);
+    host.commit_text(13).unwrap();
+    draft_page.revision = 14;
+    draft_page.html =
+        websmith_html::Html::parse(&source.replace("A closer look at our coast.", "Second draft"))
+            .preview();
+    host.load(draft_page).unwrap();
+    let mut loaded = false;
+    let mut committed = false;
+    wait(&host, &events, |e| {
+        loaded |= matches!(e, Event::Loaded(14));
+        committed |=
+            matches!(e, Event::Message(v) if v["operation"]=="committed" && v["revision"]==14);
+        loaded && committed
+    });
+    assert_eq!(
+        evaluate(
+            &host,
+            &events,
+            "document.getElementById('headline').isContentEditable"
+        ),
+        false
+    );
+    assert_eq!(evaluate(&host, &events, "getSelection().anchorOffset"), 3);
+    assert_eq!(host.metrics()["navigations"], 2);
     assert_eq!(
         std::fs::read_to_string(root.join("index.html")).unwrap(),
-        source
+        fixture_source
     );
+    // Code retains the current family without briefly showing Design. A new
+    // Live script must still wait while that retained controller is hidden.
+    host.activate(true).unwrap();
+    host.layout([0.0, 0.0, 1000.0, 760.0], 1.0, false).unwrap();
+    let mut script_page = page;
+    script_page.revision = 15;
+    script_page.html = source.replace(
+        "window.scriptRuns=(window.scriptRuns||0)+1;",
+        "window.scriptRuns=(window.scriptRuns||0)+10;",
+    );
+    host.prepare(script_page).unwrap();
+    assert_eq!(evaluate(&host, &events, "window.scriptRuns"), 1);
+    assert_eq!(host.metrics()["navigations"], 2);
+    host.layout([0.0, 0.0, 1000.0, 760.0], 1.0, true).unwrap();
+    wait(&host, &events, |e| matches!(e, Event::Loaded(15)));
+    assert_eq!(evaluate(&host, &events, "window.scriptRuns"), 10);
+    assert_eq!(host.metrics()["navigations"], 3);
     host.close();
 }

@@ -24,7 +24,8 @@ $artifactFolder = Join-Path $repo 'experimental/rune/artifacts/native'
 New-Item -ItemType Directory -Force -Path $artifactFolder | Out-Null
 # The real window is required for OS hit-testing/state; headless layout cannot
 # establish whether a second native caption remains above the rendered view.
-$app = Start-Process -FilePath $exe -ArgumentList @('--isolated','--open',('"'+$fixture+'"'),'--view','Code') -WindowStyle Normal -PassThru
+$app = Start-Process -FilePath $exe -ArgumentList @('--isolated','--open',('"'+$fixture+'"'),'--view','Code') -WindowStyle Normal -PassThru -RedirectStandardOutput (Join-Path $artifactFolder 'chrome.stdout.log') -RedirectStandardError (Join-Path $artifactFolder 'chrome.stderr.log')
+$null=$app.Handle
 try {
     $deadline = [Diagnostics.Stopwatch]::StartNew()
     do { Start-Sleep -Milliseconds 100; $app.Refresh() } while ($app.MainWindowHandle -eq [IntPtr]::Zero -and $deadline.Elapsed.TotalSeconds -lt 10)
@@ -40,6 +41,11 @@ try {
     $client=New-Object WebryftChromeCheck+Rect
     $ready = [Diagnostics.Stopwatch]::StartNew()
     do {
+        # Process.MainWindowHandle is cached. Refresh it before OS queries and
+        # before posting a close request, so startup handles cannot remain stale.
+        $app.Refresh()
+        $window=$app.MainWindowHandle
+        $scale=[WebryftChromeCheck]::GetDpiForWindow($window)/96.0
         [WebryftChromeCheck]::GetClientRect($window,[ref]$client) | Out-Null
         if ((Hit ([int](500*$scale)) ([int](22*$scale))) -eq 2 -and
             (Hit ([int](150*$scale)) ([int](22*$scale))) -eq 1 -and
@@ -77,6 +83,12 @@ try {
     Wait-WindowState { [WebryftChromeCheck]::IsIconic($window) } 'minimize'
     [WebryftChromeCheck]::ShowWindow($window,9) | Out-Null
     Write-Output ('Native chrome passed: caption offset=' + ($origin.Y-$rect.Top) + ', drag, menu input, maximize snap hit-test, maximize/restore/minimize.')
+} catch {
+    # Keep the original assertion visible if cleanup also fails.
+    Write-Output "Chrome diagnostic: PID $($app.Id), HWND $window, scale $scale, client $($client.Right)x$($client.Bottom)"
+    Write-Error -ErrorRecord $_ -ErrorAction Continue
+    throw
 } finally {
+    $app.Refresh()
     if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null; if (!$app.WaitForExit(5000)) { throw 'Owned inspection window failed to close cleanly' } }
 }

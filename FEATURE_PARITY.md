@@ -20,7 +20,7 @@ This is an initial researched inventory, not an exhaustive menu-by-menu audit.
 | Edit > Preferences | Partial | Native Settings dialog for persistent themes, reduced motion, Discord and exam mode; full shortcut/editor preferences pending |
 | Preferences > Settings / Discord / exam mode | Working, bounded | Native Rune switches; background Rich Presence, default-private filenames, clear/reconnect and exam-mode IPC blocking; exam mode currently governs this integration |
 | View > Code | Working | Native syntax colors, line numbers, bracket pairing, indentation and word wrap |
-| View > Design / Split / Live / Inspect | Working on Windows, bounded | Real WebView2 canvas; HTML/CSS source synchronization; Live scripts; source/DOM selection; limits in docs/authoring.md |
+| View > Design / Split / Live / Inspect | Working on Windows, bounded | Retained WebView2 canvases/shared environment; incremental HTML/CSS sync; isolated edit IPC; Live scripts; source/DOM selection; limits in docs/authoring.md and measured performance in docs/performance-views.md |
 | View > Zoom, rulers, guides, visual aids | Pending | Match visual-document controls independently |
 | Insert > headings, paragraph, link, image, table | Working, bounded | Shared icon panel/menu; native table grid/count/caption/header, link text/target and image alt/decorative dialogs; source caret or visual sibling insertion; native local-media picker |
 | Insert > anchors, lists, forms, audio/video, semantic structure | Partial | Native list/email/form-action/field/button/media options; div/section, breaks and rules; dedicated anchors and full form designer pending |

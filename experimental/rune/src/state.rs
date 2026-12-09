@@ -51,6 +51,7 @@ enum Reply {
 }
 
 pub struct State {
+    pub performance: Option<crate::performance::Performance>,
     pub presence: crate::discord::Presence,
     pub settings: bool,
     pub insertion: crate::insertion::InsertDialog,
@@ -96,6 +97,7 @@ impl Default for State {
     fn default() -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
+            performance: None,
             presence: crate::discord::Presence::default(),
             settings: false,
             insertion: Default::default(),
@@ -145,6 +147,7 @@ impl State {
     }
     pub fn init() -> Self {
         let mut state = Self::init_session();
+        state.performance = crate::performance::Performance::from_args();
         state.capture = crate::capture::Capture::from_args();
         let args: Vec<_> = std::env::args().collect();
         state.session.exam_mode |= args.iter().any(|a| a == "--exam");
@@ -162,7 +165,12 @@ impl State {
         state
     }
     fn init_session() -> Self {
-        if std::env::args().any(|a| matches!(a.as_str(), "--snap" | "--tree" | "--isolated")) {
+        if std::env::args().any(|a| {
+            matches!(
+                a.as_str(),
+                "--snap" | "--tree" | "--isolated" | "--profile-views"
+            )
+        }) {
             Self::default()
         } else {
             let mut state = Self {
@@ -597,6 +605,7 @@ impl State {
     pub fn poll(&mut self, now: f64, tx: &mut Tx) -> bool {
         let capture_changed = self.poll_capture(now, tx);
         let mut changed = self.poll_preview(now, tx) || capture_changed;
+        changed |= self.poll_performance(now, tx);
         if let Some(journal) = &self.recovery
             && let Some(error) = journal.error()
         {

@@ -247,7 +247,7 @@ pub fn execute(s: &mut State, action: Action, tx: &mut Tx) {
         Action::Format => s.format_code(tx),
         Action::View(mode) => {
             if mode == Mode::Code || s.preview_index().is_some() {
-                s.preview.mode = mode;
+                s.set_mode(mode, tx);
             } else {
                 s.notice("Open an HTML document to preview a website", true);
             }

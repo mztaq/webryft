@@ -1,4 +1,7 @@
 //! STA-only Win32/COM boundary. All objects are !Send and callbacks hold Weak owners.
+mod environment;
+mod incremental;
+mod surfaces;
 #[cfg(test)]
 mod tests;
 use super::{Event, Page};
@@ -10,12 +13,13 @@ use std::{
         mpsc::{self, Receiver, Sender},
     },
 };
+pub use surfaces::Host;
 use webview2_com::{
     AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler, CoTaskMemPWSTR,
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
     ExecuteScriptCompletedHandler, Microsoft::Web::WebView2::Win32::*,
     NavigationCompletedEventHandler, NavigationStartingEventHandler,
-    WebMessageReceivedEventHandler, WebResourceRequestedEventHandler,
+    WebResourceRequestedEventHandler,
 };
 use windows::{
     Win32::{
@@ -37,13 +41,26 @@ thread_local! { static HOSTS: RefCell<Vec<std::rc::Weak<RefCell<Inner>>>> = cons
 pub fn close_all() {
     HOSTS.with(|hosts| {
         for owner in hosts.borrow_mut().drain(..).filter_map(|w| w.upgrade()) {
-            Host(owner).close();
+            Surface(owner).close();
         }
     });
 }
 
 type AssetReply = (u64, std::io::Result<(Vec<u8>, &'static str)>);
 struct Inner {
+    world: std::cell::Cell<Option<i64>>,
+    binding_receiver: Option<ICoreWebView2DevToolsProtocolEventReceiver>,
+    busy: bool,
+    queued: Option<Page>,
+    patches: u64,
+    dom_ms: std::cell::Cell<Option<f64>>,
+    live: bool,
+    active: Rc<std::cell::Cell<bool>>,
+    loaded: std::cell::Cell<Option<u64>>,
+    environment_lease: Option<Rc<RefCell<environment::Environment>>>,
+    loads: u64,
+    navigations: std::cell::Cell<u64>,
+    captures: std::cell::Cell<u64>,
     navigation: std::cell::Cell<u64>,
     navigation_revision: std::cell::Cell<u64>,
     diagnostics: bool,
@@ -79,6 +96,24 @@ impl Drop for Apartment {
 }
 impl Inner {
     fn emit(&self, event: Event) {
+        if self.closed {
+            return;
+        }
+        if let Event::Loaded(revision) = &event {
+            self.loaded.set(Some(*revision));
+        }
+        if self.live != self.active.get()
+            && matches!(
+                event,
+                Event::Loaded(_)
+                    | Event::Message(_)
+                    | Event::Capture(..)
+                    | Event::Navigate(..)
+                    | Event::Shortcut(..)
+            )
+        {
+            return;
+        }
         let _ = self.sender.send(event);
         (self.wake)();
     }
@@ -86,13 +121,15 @@ impl Inner {
 
 /// A child canvas owned by the UI thread. Call `close` in the parent's synchronous
 /// window-release hook, before Rune destroys its HWND. No COM object crosses threads.
-pub struct Host(Rc<RefCell<Inner>>);
-impl Host {
+struct Surface(Rc<RefCell<Inner>>);
+impl Surface {
     pub fn attach(
         parent: isize,
         sender: Sender<Event>,
         wake: Arc<dyn Fn() + Send + Sync>,
         data: &std::path::Path,
+        live: bool,
+        active: Rc<std::cell::Cell<bool>>,
     ) -> Result<Self, String> {
         // SAFETY: validate both HWND liveness and ownership before using it. The
         // application synchronously closes this child before destroying the parent.
@@ -129,6 +166,19 @@ impl Host {
                 })
                 .map_err(|e| e.to_string())?;
             let inner = Rc::new(RefCell::new(Inner {
+                world: Default::default(),
+                binding_receiver: None,
+                busy: false,
+                queued: None,
+                patches: 0,
+                dom_ms: Default::default(),
+                live,
+                active,
+                loaded: Default::default(),
+                environment_lease: None,
+                loads: 0,
+                navigations: Default::default(),
+                captures: Default::default(),
                 navigation: std::cell::Cell::new(0),
                 navigation_revision: std::cell::Cell::new(0),
                 diagnostics: std::env::args().any(|a| a == "--capture-workspace"),
@@ -148,74 +198,8 @@ impl Host {
                 wake,
                 _apartment: apartment,
             }));
-            let weak = Rc::downgrade(&inner);
-            let environment = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(
-                move |result, env| {
-                    let Some(owner) = weak.upgrade() else {
-                        return Ok(());
-                    };
-                    if owner.borrow().closed {
-                        return Ok(());
-                    }
-                    if let Err(e) = result {
-                        owner
-                            .borrow()
-                            .emit(Event::Error(format!("Create environment: {e}")));
-                        return Ok(());
-                    }
-                    let Some(env) = env else {
-                        owner
-                            .borrow()
-                            .emit(Event::Error("WebView2 environment unavailable".into()));
-                        return Ok(());
-                    };
-                    let weak = Rc::downgrade(&owner);
-                    let environment = env.clone();
-                    let callback = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
-                        move |result, controller| {
-                            let Some(owner) = weak.upgrade() else {
-                                if let Some(c) = controller {
-                                    let _ = c.Close();
-                                }
-                                return Ok(());
-                            };
-                            if let Err(e) = result {
-                                owner
-                                    .borrow()
-                                    .emit(Event::Error(format!("Create controller: {e}")));
-                                return Ok(());
-                            }
-                            let Some(controller) = controller else {
-                                return Err(E_FAIL.into());
-                            };
-                            if owner.borrow().closed {
-                                controller.Close()?;
-                                return Ok(());
-                            }
-                            match configure(&owner, &environment, &controller) {
-                                Ok(()) => owner.borrow().emit(Event::Ready),
-                                Err(e) => owner
-                                    .borrow()
-                                    .emit(Event::Error(format!("Configure controller: {e}"))),
-                            }
-                            Ok(())
-                        },
-                    ));
-                    if let Err(e) = env.CreateCoreWebView2Controller(hwnd, &callback) {
-                        owner.borrow().emit(Event::Error(e.to_string()));
-                    }
-                    Ok(())
-                },
-            ));
-            let data = HSTRING::from(data.as_os_str());
-            if inner.borrow().diagnostics {
-                eprintln!(
-                    "WebView2 profile: parameter {data}, override {:?}",
-                    std::env::var_os("WEBVIEW2_USER_DATA_FOLDER")
-                );
-            }
-            CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &data, None, &environment)
-                .map_err(|e| e.to_string())?;
+            let lease = environment::attach(&inner, hwnd, data)?;
+            inner.borrow_mut().environment_lease = Some(lease);
             HOSTS.with(|hosts| hosts.borrow_mut().push(Rc::downgrade(&inner)));
             Ok(Self(inner))
         }
@@ -275,8 +259,11 @@ impl Host {
         Ok(())
     }
     pub fn load(&self, page: Page) -> Result<(), String> {
-        self.0.borrow_mut().page = Some(page);
-        unsafe { navigate(&self.0).map_err(|e| e.to_string()) }
+        incremental::load(&self.0, page)
+    }
+    pub fn metrics(&self) -> serde_json::Value {
+        let inner = self.0.borrow();
+        serde_json::json!({"loads":inner.loads,"navigations":inner.navigations.get(),"captures":inner.captures.get(),"controller_ready":inner.controller.is_some(),"patches":inner.patches,"last_dom_ms":inner.dom_ms.get()})
     }
     pub fn select(&self, id: usize, revision: u64) -> Result<(), String> {
         self.element_command("select", id, revision)
@@ -285,16 +272,7 @@ impl Host {
         self.element_command("edit", id, revision)
     }
     fn element_command(&self, operation: &str, id: usize, revision: u64) -> Result<(), String> {
-        if let Some(view) = &self.0.borrow().view {
-            let json = HSTRING::from(
-                serde_json::json!({"revision":revision,"operation":operation,"id":id}).to_string(),
-            );
-            unsafe {
-                view.PostWebMessageAsJson(&json)
-                    .map_err(|e| e.to_string())?;
-            }
-        }
-        Ok(())
+        incremental::command(&self.0, operation, id, revision)
     }
     pub fn drain_resources(&self) -> Result<(), String> {
         let mut inner = self.0.borrow_mut();
@@ -324,7 +302,8 @@ impl Host {
             }
             result.map_err(|e| e.to_string())?;
         }
-        Ok(())
+        drop(inner);
+        incremental::flush(&self.0)
     }
     /// Developer automation uses the real Chromium DOM; never exposed to web content.
     pub fn evaluate(&self, request: u64, script: &str) -> Result<(), String> {
@@ -360,6 +339,7 @@ impl Host {
             );
         }
         let view = inner.view.as_ref().ok_or("WebView2 is not ready")?;
+        inner.captures.set(inner.captures.get() + 1);
         unsafe {
             let stream = SHCreateMemStream(None).ok_or("Unable to allocate capture stream")?;
             let captured = stream.clone();
@@ -388,7 +368,7 @@ impl Host {
         }
     }
 }
-impl Drop for Host {
+impl Drop for Surface {
     fn drop(&mut self) {
         self.close();
     }
@@ -429,6 +409,7 @@ unsafe fn navigate(owner: &Rc<RefCell<Inner>>) -> windows::core::Result<()> {
         // host. Design documents instead block website scripts using a response
         // CSP; ExecuteScript installs the trusted, narrow authoring bridge.
         view.Settings()?.SetIsScriptEnabled(true)?;
+        inner.navigations.set(inner.navigations.get() + 1);
         view.Navigate(&HSTRING::from(&page.url))
     }
 }
@@ -444,7 +425,9 @@ unsafe fn configure(
         settings.SetAreDefaultContextMenusEnabled(false)?;
         settings.SetAreDevToolsEnabled(false)?;
         settings.SetIsStatusBarEnabled(false)?;
-        settings.SetIsWebMessageEnabled(true)?;
+        settings.SetIsWebMessageEnabled(false)?;
+        settings.SetAreHostObjectsAllowed(false)?;
+        settings.SetAreDefaultScriptDialogsEnabled(false)?;
         controller.SetBounds(owner.borrow().bounds)?;
         let dpi = controller.cast::<ICoreWebView2Controller3>()?;
         dpi.SetShouldDetectMonitorScaleChanges(false)?;
@@ -614,13 +597,12 @@ unsafe fn configure(
                 if !success.as_bool() {
                     let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
                     args.WebErrorStatus(&mut status)?;
-                    if status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
-                        return Ok(());
-                    }
-                    inner.emit(Event::Error(format!(
+                    let message = format!(
                         "Website preview navigation {navigation} failed ({status:?}) at {}",
                         page.url
-                    )));
+                    );
+                    drop(inner);
+                    incremental::failed(&owner, message);
                     return Ok(());
                 }
                 let mut uri = PWSTR::null();
@@ -628,59 +610,7 @@ unsafe fn configure(
                 if CoTaskMemPWSTR::from(uri).to_string() != page.url {
                     return Ok(());
                 }
-                if !page.live {
-                    let script = include_str!("bridge.js")
-                        .replace("__REVISION__", &page.revision.to_string());
-                    let weak = Rc::downgrade(&owner);
-                    view.ExecuteScript(
-                        &HSTRING::from(script),
-                        &ExecuteScriptCompletedHandler::create(Box::new(move |result, json| {
-                            if let Some(owner) = weak.upgrade() {
-                                if let Err(error) = result {
-                                    owner.borrow().emit(Event::Error(error.to_string()));
-                                } else if json != "\"ready\"" {
-                                    owner
-                                        .borrow()
-                                        .emit(Event::Error(format!("Design bridge: {json}")));
-                                }
-                            }
-                            Ok(())
-                        })),
-                    )?;
-                }
-                inner.emit(Event::Loaded(page.revision));
-                Ok(())
-            })),
-            &mut token,
-        )?;
-        let weak = Rc::downgrade(owner);
-        view.add_WebMessageReceived(
-            &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
-                let (Some(owner), Some(args)) = (weak.upgrade(), args) else {
-                    return Ok(());
-                };
-                let inner = owner.borrow();
-                let Some(page) = &inner.page else {
-                    return Ok(());
-                };
-                if page.live {
-                    return Ok(());
-                }
-                let mut source = PWSTR::null();
-                args.Source(&mut source)?;
-                let source = CoTaskMemPWSTR::from(source).to_string();
-                if source != page.url {
-                    return Ok(());
-                }
-                let mut json = PWSTR::null();
-                args.WebMessageAsJson(&mut json)?;
-                let json = CoTaskMemPWSTR::from(json).to_string();
-                if json.len() <= 1_048_576
-                    && let Ok(value) = serde_json::from_str::<serde_json::Value>(&json)
-                    && value["revision"].as_u64() == Some(page.revision)
-                {
-                    inner.emit(Event::Message(value));
-                }
+                incremental::installed(&owner, page.revision)?;
                 Ok(())
             })),
             &mut token,
@@ -690,7 +620,9 @@ unsafe fn configure(
             inner.environment = Some(environment.clone());
             inner.controller = Some(controller.clone());
             inner.view = Some(view);
+            inner.busy = inner.page.is_some();
         }
+        incremental::binding(owner)?;
         navigate(owner)
     }
 }

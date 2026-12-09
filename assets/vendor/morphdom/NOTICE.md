@@ -1,0 +1,1 @@
+morphdom, MIT. Upstream https://github.com/patrick-steele-idem/morphdom, commit 8e004ca546b428dbe5a5e34a78b8af6179f85013. Bundled unchanged for offline incremental DOM reconciliation in an isolated WebView2 JavaScript world. See LICENSE.
