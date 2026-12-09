@@ -25,7 +25,8 @@ $matrix = @(
     @('editor', '1320x850', '1'), @('editor-light', '1320x850', '1'),
     @('formats', '1000x700', '1'), @('palette', '1320x850', '1'),
     @('home', '760x560', '1'), @('editor', '760x560', '1'), @('palette', '760x560', '1'),
-    @('home', '1600x1000', '2'), @('editor-light', '1600x1000', '2')
+    @('home', '1600x1000', '2'), @('editor-light', '1600x1000', '2'),
+    @('settings', '1320x850', '1'), @('settings-light', '1320x850', '1'), @('settings', '760x560', '1')
 )
 foreach ($case in $matrix) {
     $scene, $size, $scale = $case

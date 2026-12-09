@@ -929,9 +929,134 @@ fn canvas_menu(s: &State, t: Theme, layers: &mut Vec<El>) {
         .build_overlay(&t.kit(), layers);
 }
 
+fn setting_row(
+    key: &str,
+    name: &str,
+    description: &str,
+    checked: bool,
+    disabled: bool,
+    change: fn(&mut State),
+    t: Theme,
+) -> El {
+    row()
+        .w_full()
+        .gap(18.0)
+        .center_y()
+        .py(8.0)
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(5.0)
+                .child(label(name, t))
+                .child(text(description).font(theme::LABEL).color(t.muted).wrap()),
+        )
+        .child(
+            rune_kit::Switch::new(checked)
+                .label(name)
+                .hide_label()
+                .flat()
+                .disabled(disabled)
+                .on_toggle(move |s: &mut State| {
+                    change(s);
+                    s.persist_preferences();
+                    s.sync_presence();
+                })
+                .build(&t.kit())
+                .key(key.to_owned())
+                .min_w(40.0)
+                .h(30.0),
+        )
+}
+
+fn settings(s: &State, t: Theme, height: f32, layers: &mut Vec<El>) {
+    let status = if s.session.exam_mode {
+        "Off during exam mode"
+    } else if !s.session.discord.enabled {
+        "Off"
+    } else {
+        s.presence.status().label()
+    };
+    let body = col()
+        .w_full()
+        .padding(18.0)
+        .gap(6.0)
+        .child(muted("APPEARANCE", t))
+        .child(setting_row(
+            "setting-theme",
+            "Light theme",
+            "Switch the workspace appearance.",
+            s.session.light,
+            false,
+            |s| s.session.light = !s.session.light,
+            t,
+        ))
+        .child(setting_row(
+            "setting-motion",
+            "Reduced motion",
+            "Reduce interface animations.",
+            s.session.reduced_motion,
+            false,
+            |s| s.session.reduced_motion = !s.session.reduced_motion,
+            t,
+        ))
+        .child(rule(t))
+        .child(el().h(6.0))
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(muted("DISCORD", t))
+                .child(space())
+                .child(muted(status, t)),
+        )
+        .child(setting_row(
+            "setting-discord",
+            "Discord Rich Presence",
+            "Share editing mode, language and session time.",
+            s.session.discord.enabled,
+            s.session.exam_mode,
+            |s| s.session.discord.enabled = !s.session.discord.enabled,
+            t,
+        ))
+        .child(setting_row(
+            "setting-filename",
+            "Share file name",
+            "Off by default. Folder paths and source are never shared.",
+            s.session.discord.share_filename,
+            false,
+            |s| s.session.discord.share_filename = !s.session.discord.share_filename,
+            t,
+        ))
+        .child(rule(t))
+        .child(el().h(6.0))
+        .child(setting_row(
+            "setting-exam",
+            "Exam mode",
+            "Turns off Discord activity and connection attempts.",
+            s.session.exam_mode,
+            false,
+            |s| s.session.exam_mode = !s.session.exam_mode,
+            t,
+        ));
+    Dialog::new("settings", "Settings")
+        .open(true)
+        .width(540.0)
+        .fit()
+        .child(
+            body.max_h((height - 150.0).max(220.0))
+                .scroll(ScrollSpec::default()),
+        )
+        .on_close(|s: &mut State| s.settings = false)
+        .build(&t.kit(), layers);
+}
+
 fn overlays(s: &State, t: Theme, height: f32) -> Vec<El> {
     let mut layers = Vec::new();
     canvas_menu(s, t, &mut layers);
+    if s.settings {
+        settings(s, t, height, &mut layers);
+    }
     if s.palette {
         let mut body = col().w_full().gap(4.0).padding(12.0);
         if s.palette {
@@ -1060,6 +1185,7 @@ fn overlays(s: &State, t: Theme, height: f32) -> Vec<El> {
 }
 
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
+    s.sync_presence();
     s.preview_visibility();
     let t = Theme::new(!s.session.light);
     cx.foreground(t.text);

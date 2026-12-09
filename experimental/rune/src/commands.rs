@@ -25,6 +25,7 @@ pub enum Action {
     Wrap,
     Theme,
     Motion,
+    Settings,
 }
 
 pub struct Command {
@@ -36,6 +37,13 @@ pub struct Command {
 }
 
 pub const COMMANDS: &[Command] = &[
+    Command {
+        id: "settings",
+        title: "Settings…",
+        menu: "Preferences",
+        shortcut: "Ctrl+,",
+        action: Action::Settings,
+    },
     Command {
         id: "view-code",
         title: "Code view",
@@ -258,10 +266,12 @@ pub fn execute(s: &mut State, action: Action, tx: &mut Tx) {
             s.session.reduced_motion = !s.session.reduced_motion;
             s.persist_preferences();
         }
+        Action::Settings => s.settings = true,
     }
     if matches!(action, Action::Undo | Action::Redo) {
         s.source_changed(tx);
     } else {
         s.checkpoint_active();
     }
+    s.sync_presence();
 }

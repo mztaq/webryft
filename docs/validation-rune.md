@@ -8,9 +8,9 @@ claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 - Root workspace: formatting, compilation, Clippy with warnings denied, all eleven
   tests and the preserved `websmith-app` release build passed with Rust 1.99.1.
 - Rune: `scripts/verify-rune.ps1` passed with pinned Rust 1.99.1. It runs
-  formatting, all-target compilation, strict Clippy, twenty-three application tests,
-  release, eleven headless PNG/JSON captures and the native authoring verifier.
-- All eleven headless element trees have empty warnings lists. Native screenshots
+  formatting, all-target compilation, strict Clippy, thirty-one application tests,
+  release, fourteen headless PNG/JSON captures and the native authoring verifier.
+- All fourteen headless element trees have empty warnings lists. Native screenshots
   were also captured at 760x560, 1320x850 and 1600x1000 in dark/light themes.
 - Real WebView2 tests verify local CSS/SVG loading, metadata/title, table spans,
   video controls, source-linked selection, text edits, unsaved stylesheet
@@ -27,6 +27,21 @@ virtualized large directories and keyboard command-palette activation.
 New regression coverage includes native media picking, encoded relative URLs,
 stale-picker fencing, source-preserving context deletion/undo, Insert/Format
 undo, raw-content formatting preservation and real WebView2 right-click/edit IPC.
+
+Discord coverage adds native Settings switches, default-private filenames,
+mode/language/logo/timestamp payloads, background-only IPC, update deduplication,
+exam/off blocking, stale-handshake suppression, reconnection across an actual
+local pipe-server restart, clear on shutdown, incoming ping handling and bounded
+silent/oversized peer rejection. Tests use isolated pipe names and never connect
+to a user's Discord session. Headless/isolated windows never start presence.
+
+The explicit live release smoke check passed against the running Discord client:
+activity metadata, the logo asset, Code/HTML, a session timestamp, heartbeat
+and activity clear were acknowledged. Initial 250 ms IPC deadlines rejected valid
+300–450 ms live handshakes; the corrected one-second deadline passed while the
+stalled-peer regression still enforces its existing two-second bound. See
+[presence behavior](discord-presence.md). Dark/light and compact Settings captures
+were inspected; tighter row spacing keeps all controls visible at 760x560.
 
 ## Visual inspection and corrections
 
@@ -95,6 +110,14 @@ not an idle-CPU guarantee. The process breakdown is retained in
 Typing latency, frame pacing, representative memory workloads and comparable
 editor benchmarks remain measurement gates. No 60-144 Hz, near-zero-idle or
 9/10 quality guarantee is inferred from screenshots or this scoped sample.
+
+A 2026-12-09 release Home sample with Discord integration enabled observed
+187.5 ms of total process CPU over 20.011 seconds (0.937% of one logical CPU),
+76.28 MiB working set and 56.18 MiB private memory. This single local sample
+includes the native UI and presence worker, excludes the external Discord process
+and has no website canvas active. It is not an isolated worker benchmark or an
+idle-CPU guarantee. Raw observations remain in
+`experimental/rune/artifacts/discord-idle-performance.json`.
 
 ## Remaining gates
 

@@ -51,6 +51,9 @@ enum Reply {
 }
 
 pub struct State {
+    pub presence: crate::discord::Presence,
+    pub settings: bool,
+    presence_status: crate::discord::Status,
     pub capture: Option<crate::capture::Capture>,
     pub preview: crate::preview::Preview,
     pub docs: Vec<Document>,
@@ -92,6 +95,9 @@ impl Default for State {
     fn default() -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
+            presence: crate::discord::Presence::default(),
+            settings: false,
+            presence_status: crate::discord::Status::Waiting,
             capture: None,
             preview: crate::preview::Preview::default(),
             docs: Vec::new(),
@@ -139,6 +145,7 @@ impl State {
         let mut state = Self::init_session();
         state.capture = crate::capture::Capture::from_args();
         let args: Vec<_> = std::env::args().collect();
+        state.session.exam_mode |= args.iter().any(|a| a == "--exam");
         state.preview.select_on_load = args
             .windows(2)
             .find(|a| a[0] == "--select-element")
@@ -189,6 +196,15 @@ impl State {
     pub fn setup(&mut self, waker: Waker) {
         if let Some(journal) = &self.recovery {
             journal.set_waker(waker.clone());
+        }
+        // Isolated/headless/capture windows never advertise test files to Discord.
+        if self.persistent
+            && let Err(error) = self.presence.start(waker.clone())
+        {
+            self.notice(
+                format!("Discord integration could not start: {error}"),
+                true,
+            );
         }
         self.waker = Some(waker);
         // Launch I/O only after replies can wake the native event loop.
@@ -244,6 +260,14 @@ impl State {
         {
             self.notice(format!("Recovery flush failed: {error}"), true);
         }
+    }
+    pub fn sync_presence(&self) {
+        self.presence
+            .update(crate::discord::Snapshot::from_state(self));
+    }
+    pub fn shutdown(&mut self, tx: &mut Tx) {
+        self.presence.shutdown();
+        self.flush_recovery(tx);
     }
 
     pub fn discard_and_exit(&mut self, tx: &mut Tx) {
@@ -519,6 +543,7 @@ impl State {
     }
 
     pub fn request_close(&mut self, intent: CloseIntent) {
+        self.settings = false;
         self.palette = false;
         self.menu = None;
         let needs_confirmation = match intent {
@@ -652,6 +677,12 @@ impl State {
             self.save_and_close(tx);
             changed = true;
         }
+        self.sync_presence();
+        let status = self.presence.status();
+        if self.presence_status != status {
+            self.presence_status = status;
+            changed = true;
+        }
         changed
     }
 
@@ -663,6 +694,10 @@ impl State {
             }
             if self.closing.is_some() {
                 self.closing = None;
+                return true;
+            }
+            if self.settings {
+                self.settings = false;
                 return true;
             }
         }
@@ -690,6 +725,8 @@ impl State {
             && event.mods.shift
         {
             self.format_code(tx);
+        } else if event.is_command(',') {
+            self.settings = true;
         } else if event.is_command('n') {
             self.create(0);
         } else if event.is_command('o') {

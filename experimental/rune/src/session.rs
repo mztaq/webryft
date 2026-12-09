@@ -7,6 +7,8 @@ use std::path::PathBuf;
 pub struct Session {
     pub light: bool,
     pub reduced_motion: bool,
+    pub discord: crate::discord::Preferences,
+    pub exam_mode: bool,
     pub recent_files: Vec<PathBuf>,
     pub recent_projects: Vec<PathBuf>,
 }

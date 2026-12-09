@@ -30,6 +30,8 @@ show Webryft branding; internal legacy crate names are deliberately stable.
   standard attributes/element CSS and balanced duplicate/delete patches through
   shared source undo. The browser DOM tree is deliberately removed.
 - Offline conservative HTML/CSS indentation and JSON formatting with undo.
+- Native Settings with background Discord Rich Presence, private filenames by
+  default, exam-mode blocking, bounded IPC, reconnection and clear on shutdown.
 - Original Cambridge-topic fixture and real browser/desktop authoring harness;
   exact source comparison, native captures and document revision fences.
 

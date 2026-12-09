@@ -35,8 +35,11 @@ impl Capture {
 impl State {
     pub fn poll_capture(&mut self, now: f64, tx: &mut Tx) -> bool {
         let mut queued_frame = false;
-        let overlay =
-            self.context.is_some() || self.menu.is_some() || self.palette || self.closing.is_some();
+        let overlay = self.context.is_some()
+            || self.menu.is_some()
+            || self.palette
+            || self.settings
+            || self.closing.is_some();
         let Some(request) = &mut self.capture else {
             return false;
         };

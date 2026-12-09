@@ -13,6 +13,39 @@ fn runtime(size: (f32, f32)) -> Runtime<State> {
 }
 
 #[test]
+fn settings_route_discord_privacy_and_exam_switches_through_native_controls() {
+    let mut rt = runtime((1320.0, 850.0));
+    rt.frame(0.0);
+    click(&mut rt, "menu-Preferences-trigger", 1.0);
+    click(&mut rt, "command-settings", 2.0);
+    assert!(rt.state.settings);
+    assert!(rt.state.session.discord.enabled);
+    assert!(!rt.state.session.discord.share_filename);
+    click(&mut rt, "setting-filename", 3.0);
+    assert!(rt.state.session.discord.share_filename);
+    click(&mut rt, "setting-exam", 4.0);
+    assert!(rt.state.session.exam_mode);
+    assert!(crate::discord::Snapshot::from_state(&rt.state).is_none());
+    click(&mut rt, "setting-discord", 5.0);
+    click(&mut rt, "setting-filename", 6.0);
+    assert!(
+        rt.state.session.discord.enabled,
+        "exam mode allowed the disabled presence switch"
+    );
+    assert!(
+        !rt.state.session.discord.share_filename,
+        "filename permission could not be revoked during exam mode"
+    );
+    let bytes = serde_json::to_string(&rt.state.session).unwrap();
+    let loaded: crate::session::Session = serde_json::from_str(&bytes).unwrap();
+    assert!(loaded.exam_mode);
+    assert!(!loaded.discord.share_filename);
+    rt.key(KeyEvent::from(Key::Escape));
+    rt.frame(7.0);
+    assert!(!rt.state.settings);
+}
+
+#[test]
 fn authoring_views_keep_canvas_source_and_tools_accessible_after_resize() {
     for size in [(760.0, 560.0), (1320.0, 850.0), (1600.0, 1000.0)] {
         let mut rt = runtime(size);

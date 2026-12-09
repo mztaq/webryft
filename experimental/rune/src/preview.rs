@@ -340,6 +340,7 @@ impl State {
                 && self.menu.is_none()
                 && self.context.is_none()
                 && !self.palette
+                && !self.settings
                 && self.closing.is_none()
                 && self.preview_index().is_some();
             let _ = host.layout(self.preview.bounds, self.preview.scale, visible);

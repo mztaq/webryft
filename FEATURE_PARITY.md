@@ -17,7 +17,8 @@ This is an initial researched inventory, not an exhaustive menu-by-menu audit.
 | File > Close / application close | Working | Dirty confirmation, save-and-close and discard; stable document IDs |
 | File > Save all, Revert, Print, Export | Pending | Add explicit command semantics and integration tests |
 | Edit > Undo / Redo / clipboard / selection | Working | Native Rune editor; save preserves undo history |
-| Edit > Preferences | Partial | Persistent light/dark and reduced motion; no complete settings dialog |
+| Edit > Preferences | Partial | Native Settings dialog for persistent themes, reduced motion, Discord and exam mode; full shortcut/editor preferences pending |
+| Preferences > Settings / Discord / exam mode | Working, bounded | Native Rune switches; background Rich Presence, default-private filenames, clear/reconnect and exam-mode IPC blocking; exam mode currently governs this integration |
 | View > Code | Working | Native syntax colors, line numbers, bracket pairing, indentation and word wrap |
 | View > Design / Split / Live / Inspect | Working on Windows, bounded | Real WebView2 canvas; HTML/CSS source synchronization; Live scripts; source/DOM selection; limits in docs/authoring.md |
 | View > Zoom, rulers, guides, visual aids | Pending | Match visual-document controls independently |

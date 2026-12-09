@@ -12,6 +12,10 @@ tools add standard HTML and local media; Format code supports HTML/CSS/JSON.
 Split can preview HTML while editing its external CSS. Home opens without an
 example site. LSP, terminal, Git and full feature parity remain migration gates.
 
+Optional [native Discord Rich Presence](docs/discord-presence.md) shares editing
+mode, language and session time. Preferences → Settings controls integration and
+filename sharing (off by default); exam mode blocks Discord activity and IPC.
+
 ## Run the native workspace
 
 Install Rust 1.99.1 with rustfmt and Clippy, the Windows MSVC build tools and

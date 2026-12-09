@@ -19,6 +19,7 @@ websmith-css = { path = "../../crates/websmith-css" }
 websmith-renderer = { path = "../../crates/websmith-renderer" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+discord-rich-presence = "1.1.0"
 
 [dev-dependencies]
 tempfile = "3.24"
@@ -36,3 +37,6 @@ accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[target."cfg(windows)".dependencies]
+named_pipe = "0.4.1"

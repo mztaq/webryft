@@ -2,6 +2,7 @@
 mod authoring;
 mod capture;
 mod commands;
+mod discord;
 mod formatting;
 mod icons;
 mod preview;
@@ -26,6 +27,11 @@ fn spec() -> AppSpec<State> {
                 s.create(0);
             }),
             ("palette", |s| s.palette = true),
+            ("settings", |s| s.settings = true),
+            ("settings-light", |s| {
+                s.settings = true;
+                s.session.light = true;
+            }),
         ],
         setup: Some(State::setup),
         poll: Some(State::poll),
@@ -34,6 +40,14 @@ fn spec() -> AppSpec<State> {
 }
 
 fn main() {
+    #[cfg(windows)]
+    if std::env::args().any(|a| a == "--discord-smoke") {
+        if let Err(error) = discord::smoke() {
+            eprintln!("Discord smoke check: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if let Err(error) =
         rune::set_app_icon(include_bytes!("../../../assets/icons/webryft/app.png").as_slice())
     {
@@ -56,7 +70,7 @@ fn main() {
         .on_window_released(|_| websmith_renderer::close_all())
         .on_key_capture(State::key)
         .on_close_request(State::close_window)
-        .on_quit(State::flush_recovery)
+        .on_quit(State::shutdown)
         .run();
 }
 
