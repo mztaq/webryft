@@ -653,6 +653,20 @@ fn large_unwrapped_input_settles_and_shapes_a_far_scrolled_line() {
         reference.frame(0.0);
         let expected = reference.text_line("field", 0).unwrap().rect[2];
         assert!((line.rect[2] - expected).abs() < 1.0);
+        rt.update(|_, tx| tx.focus("field", false));
+        rt.frame(0.0);
+        for (key, byte) in [(Key::End, source.len()), (Key::Home, 0)] {
+            rt.key(KeyEvent {
+                key,
+                mods: Mods {
+                    ctrl: true,
+                    cmd: true,
+                    ..Default::default()
+                },
+            });
+            rt.frame(0.0);
+            assert_eq!(rt.state.focus, byte);
+        }
         assert_eq!(rt.state.text, source);
     }
 }

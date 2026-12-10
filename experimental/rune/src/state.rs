@@ -291,10 +291,16 @@ impl State {
             .update(crate::discord::Snapshot::from_state(self));
     }
     pub fn shutdown(&mut self, tx: &mut Tx) {
+        if std::env::var_os("WEBRYFT_TRACE_CLOSE").is_some() {
+            eprintln!("Webryft shutdown started");
+        }
         crate::performance::finish_idle();
         self.transformations.cancel();
         self.presence.shutdown();
         self.flush_recovery(tx);
+        if std::env::var_os("WEBRYFT_TRACE_CLOSE").is_some() {
+            eprintln!("Webryft shutdown finished");
+        }
     }
 
     pub fn discard_and_exit(&mut self, tx: &mut Tx) {
@@ -617,6 +623,14 @@ impl State {
 
     pub fn close_window(&mut self, _: &mut Tx) -> CloseResponse {
         self.request_close(CloseIntent::Window);
+        if std::env::var_os("WEBRYFT_TRACE_CLOSE").is_some() {
+            eprintln!(
+                "Webryft close requested: deferred={}, dirty={}, saving={}",
+                self.closing.is_some(),
+                self.docs.iter().filter(|d| d.dirty()).count(),
+                self.docs.iter().filter(|d| d.saving).count()
+            );
+        }
         if self.closing.is_some() {
             CloseResponse::Defer
         } else {

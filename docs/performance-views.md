@@ -1,5 +1,9 @@
 # Retained website views: measurements and decisions
 
+The follow-up [performance engineering report](performance-engineering.md)
+records source/asset benchmarks, native library and compiler experiments,
+retained editor layout, viewport filling and the expanded corpus with its limits.
+
 Measured locally on 2026-12-09 before and after changing the synchronization
 architecture. WebView2 remains the website renderer; Rune remains the native UI.
 This checkpoint removes repeated navigation from ordinary view changes. It does

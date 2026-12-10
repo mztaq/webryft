@@ -1,5 +1,9 @@
 # Rune and WebView2 validation checkpoint
 
+The [2026-12-10 performance checkpoint](performance-engineering.md#validation-checkpoint)
+records subsequent tests, measurements and unresolved benchmark conditions.
+The December 9 results below remain historical evidence for their stated revision.
+
 Local Windows validation, 2026-12-09. This is a migration checkpoint, not a
 claim of complete Dreamweaver/Expression Web parity or a visual-quality score.
 

@@ -1,0 +1,1 @@
+{"stderr":"rune: GPU \"Intel(R) Iris(R) Xe Graphics\" (wgpu; Dx12, IntegratedGpu, 0000:00:02.0): the GPU driving the primary display\nView sample 1: Split switch 16095.144ms\nView sample 2: Live switch 11243.588ms\nView sample 3: Code switch 17664.834ms\nView sample 4: Design switch 38.360ms\nView sample 5: Split switch 18310.406ms\nView sample 6: Live switch 45.841ms\n"}
