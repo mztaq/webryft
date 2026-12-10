@@ -15,6 +15,11 @@ jobs:
       CARGO_NET_GIT_FETCH_WITH_CLI: "true"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare pinned Rune layout patch
+        run: python scripts/prepare-rune.py
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99.1"

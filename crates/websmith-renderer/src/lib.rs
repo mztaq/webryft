@@ -1,6 +1,9 @@
 //! Isolated WebView2 document preview and rendering.
 use std::{collections::BTreeMap, path::PathBuf};
+use websmith_core::text::Text;
 mod assets;
+mod semantics;
+pub use semantics::{Semantics, TextDelta};
 
 #[cfg(windows)]
 #[allow(unsafe_code)]
@@ -12,10 +15,13 @@ pub use native::{Host, close_all};
 pub struct Page {
     pub root: PathBuf,
     pub url: String,
-    pub html: String,
+    pub html: Text,
     pub revision: u64,
     pub live: bool,
-    pub overrides: BTreeMap<String, String>,
+    pub overrides: BTreeMap<String, Text>,
+    pub source_token: Option<u64>,
+    pub semantics: Option<std::sync::Arc<Semantics>>,
+    pub text_delta: Option<TextDelta>,
 }
 
 #[derive(Debug)]

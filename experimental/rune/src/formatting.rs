@@ -2,19 +2,18 @@
 //! Text, raw elements, embedded languages and attribute spelling stay intact.
 use crate::state::State;
 use rune::Tx;
+use websmith_core::text::{Snapshot, Text};
 
 pub fn format(source: &str, language: &str) -> Result<String, String> {
+    format_shared(source.into(), language)
+}
+fn format_shared(source: Text, language: &str) -> Result<String, String> {
     match language {
         "HTML" => {
-            let html = websmith_html::Html::parse(source);
+            let html = websmith_html::Html::parse_shared(source.clone());
             let mut edits = Vec::new();
             let line_starts: Vec<_> = std::iter::once(0)
-                .chain(
-                    source
-                        .bytes()
-                        .enumerate()
-                        .filter_map(|(i, b)| (b == b'\n').then_some(i + 1)),
-                )
+                .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|i| i + 1))
                 .collect();
             let mut levels: Vec<(usize, bool)> = Vec::with_capacity(html.elements.len());
             for node in &html.elements {
@@ -56,10 +55,10 @@ pub fn format(source: &str, language: &str) -> Result<String, String> {
             out.push_str(&source[previous..]);
             Ok(out)
         }
-        "CSS" => Ok(css_indent(source)),
+        "CSS" => Ok(css_indent(&source)),
         "JSON" => {
             let value: serde_json::Value =
-                serde_json::from_str(source).map_err(|e| e.to_string())?;
+                serde_json::from_str(&source).map_err(|e| e.to_string())?;
             let mut out = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
             if source.contains("\r\n") {
                 out = out.replace('\n', "\r\n")
@@ -133,12 +132,66 @@ fn css_indent(source: &str) -> String {
     out
 }
 
+pub(crate) struct Formatted {
+    document: u64,
+    revision: u64,
+    base: Snapshot,
+    output: Result<String, String>,
+}
 impl State {
     pub fn format_code(&mut self, tx: &mut Tx) {
+        let Some(doc) = self.docs.get(self.active) else {
+            return;
+        };
+        let document = doc.id;
+        let revision = doc.revision.get();
+        let base = doc.snapshot();
+        let language = doc.language();
+        if self.preview_waker().is_none() {
+            // Pure/headless callers have no event-loop thread to block. Native
+            // windows always have their setup waker and use Latest's bounded pool.
+            let output = format(&base.text(), language);
+            self.apply_formatted(
+                Formatted {
+                    document,
+                    revision,
+                    base,
+                    output,
+                },
+                tx,
+            );
+        } else {
+            self.transformations.request(base, move |base| {
+                let output = format_shared(base.text(), language);
+                Formatted {
+                    document,
+                    revision,
+                    base,
+                    output,
+                }
+            });
+        }
+    }
+    pub fn poll_formatting(&mut self, tx: &mut Tx) -> bool {
+        if let Some(result) = self.transformations.take() {
+            self.apply_formatted(result, tx);
+            true
+        } else {
+            false
+        }
+    }
+    fn apply_formatted(&mut self, result: Formatted, tx: &mut Tx) {
         let Some(doc) = self.docs.get_mut(self.active) else {
             return;
         };
-        match format(&doc.edit.text, doc.language()) {
+        if doc.id != result.document
+            || doc.revision.get() != result.revision
+            || doc.edit.text != result.base.text()
+        {
+            self.notice("Formatting cancelled because the document changed", false);
+            return;
+        }
+        match result.output {
             Ok(source) if source != doc.edit.text => {
                 let caret = doc.edit.focus;
                 doc.edit.undo_group(|edit| {
@@ -162,6 +215,37 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn asynchronous_results_are_fenced_by_document_and_revision() {
+        use std::time::{Duration, Instant};
+        let mut state = State::default();
+        state.add(
+            "index.html".into(),
+            "<html>\n<body>\n<p>Original</p>\n</body>\n</html>".into(),
+            None,
+        );
+        state.setup(std::sync::Arc::new(|| {}));
+        state.format_code(&mut Tx::default());
+        state.docs[0].edit.insert("<!--new edit-->");
+        state.source_changed(&mut Tx::default());
+        let expected = state.docs[0].edit.text.clone();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while state.transformations.is_pending() {
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        state.poll_formatting(&mut Tx::default());
+        assert_eq!(state.docs[0].edit.text, expected);
+        state.format_code(&mut Tx::default());
+        state.add("other.html".into(), "<p>Other</p>".into(), None);
+        while state.transformations.is_pending() {
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        state.poll_formatting(&mut Tx::default());
+        assert_eq!(state.docs[0].edit.text, expected);
+        assert_eq!(state.docs[1].edit.text, "<p>Other</p>");
+    }
     #[test]
     fn html_keeps_raw_content_attributes_inline_spacing_and_crlf() {
         let source = "<!doctype html>\r\n<html>\r\n<body>\r\n<p class = 'x'>a <b>b</b> c</p>\r\n<pre>\r\n  literal\r\n</pre>\r\n<script>\r\nconst x = '<b>x</b>';\r\n</script>\r\n</body>\r\n</html>\r\n";

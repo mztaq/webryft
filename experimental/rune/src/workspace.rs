@@ -487,25 +487,46 @@ fn editor(s: &State, t: Theme, height: f32) -> El {
         icon_button("new-tab", "New HTML file", &icons::PLUS, false, t)
             .on_press(|s: &mut State| s.create(0)),
     );
-    let source = CodeEditor::new(&doc.edit)
-        .style(TextStyle {
-            size: 14.0,
-            ..t.kit().ty.mono
-        })
-        .label(format!("{} source", doc.name))
-        .language(syntax)
-        .height((height - 150.0).max(180.0))
-        .plain()
-        .scroll_bar(true)
-        .wrap(s.wrap)
-        .auto_close_pairs(true)
-        .on_edit(|s: &mut State| &mut s.docs[s.active].edit)
-        .on_change(|s: &mut State, tx| s.source_changed(tx))
-        .build(&t.kit())
-        .key(format!("source-{}", doc.id))
-        .grow(1.0)
-        .min_h(0.0)
-        .min_w(0.0);
+    let syntax_diagnostic = s
+        .performance
+        .as_ref()
+        .is_some_and(|p| p.syntax_diagnostic());
+    // Keep the same keyed editor subtree in every view. Removing it drops Rune's
+    // paragraph layouts and scroll state; remounting large Unicode files then
+    // shapes the entire document again. TextEdit hashes all selection/IME state.
+    let source = rune::memo(
+        format!("source-{}", doc.id),
+        (
+            &doc.edit,
+            &doc.name,
+            t.kit().dark,
+            s.wrap,
+            height.to_bits(),
+            syntax,
+            syntax_diagnostic,
+        ),
+        || {
+            CodeEditor::new(&doc.edit)
+                .style(TextStyle {
+                    size: 14.0,
+                    ..t.kit().ty.mono
+                })
+                .label(format!("{} source", doc.name))
+                .language(if syntax_diagnostic { "text" } else { syntax })
+                .height((height - 150.0).max(180.0))
+                .plain()
+                .scroll_bar(true)
+                .wrap(s.wrap)
+                .auto_close_pairs(true)
+                .on_edit(|s: &mut State| &mut s.docs[s.active].edit)
+                .on_change(|s: &mut State, tx| s.source_changed(tx))
+                .build(&t.kit())
+                .key(format!("source-{}", doc.id))
+                .grow(1.0)
+                .min_h(0.0)
+                .min_w(0.0)
+        },
+    );
     let canvas_content = if let Some(image) = &s.preview.snapshot {
         el().w_full().h_full().pixels(image.pixels())
     } else {
@@ -530,16 +551,34 @@ fn editor(s: &State, t: Theme, height: f32) -> El {
             s.preview_layout(rect, f64::from(tx.scale()));
             tx.live_only();
         });
-    let body = if s.preview_index().is_none() || s.preview.mode == Mode::Code {
+    let code_only = s.preview_index().is_none() || s.preview.mode == Mode::Code;
+    let split = !code_only && s.preview.mode == Mode::Split;
+    let show_source = code_only || split;
+    let source = if show_source {
         source
-    } else if s.preview.mode == Mode::Split {
-        SplitPane::new(SplitAxis::Horizontal, s.preview.split, source, canvas)
-            .key("source-preview")
-            .on_change(|s: &mut State, ratio| s.preview.split = ratio)
-            .build(&t.kit())
+    } else {
+        source.opacity(0.0).disabled(true).a11y_hidden()
+    };
+    let canvas = if code_only {
+        canvas.opacity(0.0).a11y_hidden()
     } else {
         canvas
     };
+    let ratio = if code_only {
+        1.0
+    } else if split {
+        s.preview.split
+    } else {
+        0.0
+    };
+    let mut pane = SplitPane::new(SplitAxis::Horizontal, ratio, source, canvas)
+        .key("source-preview")
+        .divider_width(if split { 1.0 } else { 0.0 })
+        .handle_size(if split { 6.0 } else { 0.001 });
+    if split {
+        pane = pane.on_change(|s: &mut State, ratio| s.preview.split = ratio);
+    }
+    let body = pane.build(&t.kit());
     let mut modes = row().gap(2.0).center_y();
     if s.preview_index().is_some() {
         for mode in Mode::ALL {

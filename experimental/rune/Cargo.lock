@@ -2267,7 +2267,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.101.0",
+ "windows-sys 0.45.0",
 ]
 
 [[package]]
@@ -2575,6 +2575,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "procwatch"
+version = "0.1.0"
+source = "git+https://github.com/anomalyco/rune?rev=c3a8473772204814c96a0ed9a42609b9a5828e39#c3a8473772204814c96a0ed9a42609b9a5828e39"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "profiling"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2741,6 +2749,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ropey"
+version = "1.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93411e420bcd1a75ddd1dc3caf18c23155eda2c090631a85af21ba19e97093b5"
+dependencies = [
+ "smallvec",
+ "str_indices",
+]
+
+[[package]]
 name = "roxmltree"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2758,7 +2776,6 @@ dependencies = [
 [[package]]
 name = "rune"
 version = "0.0.1"
-source = "git+https://github.com/anomalyco/rune?rev=c3a8473772204814c96a0ed9a42609b9a5828e39#c3a8473772204814c96a0ed9a42609b9a5828e39"
 dependencies = [
  "accesskit",
  "accesskit_android",
@@ -2791,6 +2808,7 @@ dependencies = [
  "parley",
  "png 0.18.1",
  "pollster",
+ "procwatch",
  "raw-window-handle",
  "rfd",
  "rune-core",
@@ -3331,8 +3349,8 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d204abcbdf8e88729306a8d0ca01a79d8a49969fe1f84696909d6dbc4321c1a"
 dependencies = [
- "foldhash 0.2.0",
- "hashbrown 0.17.2",
+ "foldhash 0.1.5",
+ "hashbrown 0.15.5",
 ]
 
 [[package]]
@@ -3368,6 +3386,12 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "str_indices"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d08889ec5408683408db66ad89e0e1f93dff55c73a4ccc71c427d5b277ee47e6"
 
 [[package]]
 name = "strict-num"
@@ -4112,7 +4136,9 @@ name = "webryft"
 version = "0.1.0"
 dependencies = [
  "discord-rich-presence",
+ "memchr",
  "named_pipe",
+ "procwatch",
  "rune",
  "rune-kit",
  "serde",
@@ -4129,7 +4155,10 @@ dependencies = [
 name = "websmith-core"
 version = "0.1.0"
 dependencies = [
+ "ropey",
+ "serde",
  "tempfile",
+ "websmith-native",
 ]
 
 [[package]]
@@ -4141,6 +4170,15 @@ name = "websmith-html"
 version = "0.1.0"
 dependencies = [
  "html5gum",
+ "websmith-core",
+]
+
+[[package]]
+name = "websmith-native"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "windows",
 ]
 
 [[package]]
@@ -4150,6 +4188,8 @@ dependencies = [
  "percent-encoding",
  "serde_json",
  "url",
+ "websmith-core",
+ "websmith-native",
  "webview2-com",
  "windows",
 ]

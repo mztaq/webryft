@@ -1,11 +1,15 @@
 //! Byte-preserving HTML authoring. Browser DOM serialization is never saved.
 use html5gum::{DefaultEmitter, Token, Tokenizer};
+use std::fmt::Write as _;
+use std::sync::Arc;
 use std::{collections::BTreeMap, ops::Range};
+use websmith_core::text::Text;
+mod incremental;
 
 #[derive(Clone, Debug)]
 pub struct Element {
     pub tag: String,
-    pub attributes: BTreeMap<String, String>,
+    pub attributes: Arc<BTreeMap<String, String>>,
     pub parent: Option<usize>,
     pub opening: Range<usize>,
     pub content: Option<Range<usize>>,
@@ -15,8 +19,18 @@ pub struct Element {
 
 #[derive(Clone, Debug)]
 pub struct Html {
-    pub source: String,
+    pub source: Text,
     pub elements: Vec<Element>,
+    pub change: Option<TextChange>,
+}
+
+#[derive(Clone, Debug)]
+pub struct TextChange {
+    pub base: u64,
+    pub node: usize,
+    pub tag: String,
+    pub original_id: Option<String>,
+    pub value: Text,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,11 +70,14 @@ fn escape(value: &str, attribute: bool) -> String {
 }
 impl Html {
     pub fn parse(source: &str) -> Self {
+        Self::parse_shared(source.into())
+    }
+    pub fn parse_shared(source: Text) -> Self {
         let mut emitter = DefaultEmitter::<usize>::new_with_span();
         emitter.naively_switch_states(true);
         let mut elements: Vec<Element> = Vec::new();
         let mut stack: Vec<usize> = Vec::new();
-        for token in Tokenizer::new_with_emitter(source, emitter).flatten() {
+        for token in Tokenizer::new_with_emitter(source.as_str(), emitter).flatten() {
             match token {
                 Token::StartTag(tag) => {
                     let name = String::from_utf8_lossy(&tag.name).into_owned();
@@ -72,16 +89,17 @@ impl Html {
                     let is_void = void(&name);
                     elements.push(Element {
                         tag: name,
-                        attributes: tag
-                            .attributes
-                            .into_iter()
-                            .map(|(k, v)| {
-                                (
-                                    String::from_utf8_lossy(&k).into_owned(),
-                                    String::from_utf8_lossy(&v.value).into_owned(),
-                                )
-                            })
-                            .collect(),
+                        attributes: Arc::new(
+                            tag.attributes
+                                .into_iter()
+                                .map(|(k, v)| {
+                                    (
+                                        String::from_utf8_lossy(&k).into_owned(),
+                                        String::from_utf8_lossy(&v.value).into_owned(),
+                                    )
+                                })
+                                .collect(),
+                        ),
                         parent,
                         opening: tag.span.start..tag.span.end,
                         content: None,
@@ -112,19 +130,26 @@ impl Html {
             }
         }
         Self {
-            source: source.into(),
+            source,
             elements,
+            change: None,
         }
     }
     /// Source IDs exist only in the browser response.
     pub fn preview(&self) -> String {
-        let mut source = self.source.clone();
-        for (id, node) in self.elements.iter().enumerate().rev() {
-            source.insert_str(
-                node.opening.start + 1 + node.tag.len(),
-                &format!(" data-webryft-node=\"{id}\""),
-            );
+        const PREFIX: &str = " data-webryft-node=\"";
+        let extra: usize = (0..self.elements.len())
+            .map(|id| PREFIX.len() + id.checked_ilog10().unwrap_or(0) as usize + 2)
+            .sum();
+        let mut source = String::with_capacity(self.source.len() + extra);
+        let mut previous = 0;
+        for (id, node) in self.elements.iter().enumerate() {
+            let point = node.opening.start + 1 + node.tag.len();
+            source.push_str(&self.source[previous..point]);
+            write!(source, "{PREFIX}{id}\"").expect("writing into a String cannot fail");
+            previous = point;
         }
+        source.push_str(&self.source[previous..]);
         source
     }
     pub fn text(&self, id: usize, value: &str) -> Result<Patch, String> {

@@ -26,11 +26,19 @@ fn protocol(
 ) -> windows::core::Result<()> {
     let view = owner.borrow().view.clone().ok_or(E_FAIL)?;
     let revision = owner.borrow().page.as_ref().map(|page| page.revision);
+    let began = std::time::Instant::now();
+    let encoded = params.to_string();
+    let serialization_ms = began.elapsed().as_secs_f64() * 1000.0;
+    let conversion = std::time::Instant::now();
+    let argument = HSTRING::from(encoded.as_str());
+    let conversion_ms = conversion.elapsed().as_secs_f64() * 1000.0;
+    let bytes = encoded.len();
+    let method_name = method.to_owned();
     let weak = Rc::downgrade(owner);
     let result = unsafe {
         view.CallDevToolsProtocolMethod(
             &HSTRING::from(method),
-            &HSTRING::from(params.to_string()),
+            &argument,
             &CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |result, json| {
                 let Some(owner) = weak.upgrade() else {
                     return Ok(());
@@ -40,6 +48,7 @@ fn protocol(
                 {
                     return Ok(());
                 }
+                telemetry::Telemetry::push(&mut owner.borrow_mut().telemetry.ipc, json!({"method":method_name,"revision":revision,"utf8_bytes":bytes,"serialization_ms":serialization_ms,"conversion_ms":conversion_ms,"roundtrip_ms":began.elapsed().as_secs_f64()*1000.0}));
                 match result {
                     Ok(()) => match serde_json::from_str::<Value>(&json) {
                         Ok(value) if value.get("exceptionDetails").is_none() => {
@@ -139,6 +148,14 @@ fn finish(owner: &Rc<RefCell<Inner>>, revision: u64) {
     if inner.queued.is_some() {
         inner.emit(Event::AssetsReady);
     }
+    let capture = inner.queued.is_none()
+        && !inner.capture_busy.get()
+        && inner.capture_pending.replace(false)
+        && inner.visible;
+    drop(inner);
+    if capture {
+        let _ = super::capture(owner);
+    }
 }
 pub(super) fn installed(owner: &Rc<RefCell<Inner>>, revision: u64) -> windows::core::Result<()> {
     protocol(
@@ -199,33 +216,87 @@ pub(super) fn installed(owner: &Rc<RefCell<Inner>>, revision: u64) -> windows::c
         },
     )
 }
-fn fragments(html: &str, tag: &str) -> Vec<String> {
-    let lower = html.to_ascii_lowercase();
-    let mut start = 0;
-    let mut result = vec![];
-    while let Some(at) = lower[start..].find(&format!("<{tag}")) {
-        let at = start + at;
-        let end = if tag == "script" {
-            lower[at..].find("</script>").map(|n| at + n + 9)
-        } else {
-            lower[at..].find('>').map(|n| at + n + 1)
-        }
-        .unwrap_or(html.len());
-        result.push(html[at..end].to_owned());
-        start = end;
-        if start == html.len() {
-            break;
-        }
-    }
-    result
-}
 pub(super) fn same_document(a: &Page, b: &Page) -> bool {
     a.root == b.root
         && a.live == b.live
         && a.url.split('?').next() == b.url.split('?').next()
-        && (!a.live || fragments(&a.html, "script") == fragments(&b.html, "script"))
-        && fragments(&a.html, "base") == fragments(&b.html, "base")
-        && fragments(&a.html, "meta") == fragments(&b.html, "meta")
+        && match (&a.semantics, &b.semantics) {
+            (Some(left), Some(right)) => crate::Semantics::compatible(left, right, a.live),
+            _ => crate::Semantics::compatible(
+                &std::sync::Arc::new(crate::Semantics::new(&a.html)),
+                &std::sync::Arc::new(crate::Semantics::new(&b.html)),
+                a.live,
+            ),
+        }
+}
+fn message(previous: &Page, next: &Page, base: u64, full: bool) -> Value {
+    let mut changed = std::collections::BTreeSet::new();
+    for url in previous.overrides.keys().chain(next.overrides.keys()) {
+        if previous.overrides.get(url) != next.overrides.get(url) {
+            changed.insert(url);
+        }
+    }
+    let css =
+        if changed.len() > 256 || changed.iter().map(|url| url.len()).sum::<usize>() > 64 * 1024 {
+            json!(true)
+        } else {
+            json!(changed)
+        };
+    let mut value = json!({"revision":next.revision,"baseRevision":base,"cssChanged":css});
+    if !full && previous.source_token.is_some() && previous.source_token == next.source_token {
+        return value;
+    }
+    if !full
+        && let Some(delta) = &next.text_delta
+        && previous.source_token == Some(delta.base)
+        && delta.value.len() <= 64 * 1024
+        && (!next.live || delta.original_id.is_some())
+    {
+        value["text"] =
+            json!({"node":delta.node,"tag":delta.tag,"id":delta.original_id,"value":delta.value});
+    } else {
+        value["html"] = json!(next.html);
+    }
+    value
+}
+fn apply(
+    owner: &Rc<RefCell<Inner>>,
+    context: i64,
+    message: Value,
+    fallback: bool,
+) -> windows::core::Result<()> {
+    let revision = message["revision"].as_u64().ok_or(E_FAIL)?;
+    let base = message["baseRevision"].as_u64().ok_or(E_FAIL)?;
+    let css_changed = message["cssChanged"].clone();
+    protocol(
+        owner,
+        "Runtime.evaluate",
+        json!({"expression":format!("__webryftAgent.apply({message})"),"contextId":context,"returnByValue":true,"awaitPromise":true}),
+        move |owner, value| {
+            if fallback && value["result"]["value"]["needsFull"] == true {
+                let page = owner.borrow().page.clone().ok_or(E_FAIL)?;
+                return apply(
+                    owner,
+                    context,
+                    json!({"revision":revision,"baseRevision":base,"cssChanged":css_changed,"html":page.html}),
+                    false,
+                );
+            }
+            if value["result"]["value"]["revision"].as_u64() == Some(revision) {
+                owner
+                    .borrow()
+                    .dom_ms
+                    .set(value["result"]["value"]["domMs"].as_f64());
+                finish(owner, revision);
+            } else {
+                failed(
+                    owner,
+                    "DOM patch acknowledgement did not match its revision".into(),
+                );
+            }
+            Ok(())
+        },
+    )
 }
 pub(super) fn load(owner: &Rc<RefCell<Inner>>, mut page: Page) -> Result<(), String> {
     let mut inner = owner.borrow_mut();
@@ -253,16 +324,12 @@ pub(super) fn load(owner: &Rc<RefCell<Inner>>, mut page: Page) -> Result<(), Str
     if let Some((context, base)) = patch {
         let previous = inner.page.as_ref().expect("loaded page");
         page.url = previous.url.clone();
-        let message = json!({"revision":page.revision,"baseRevision":base,"html":page.html,"cssChanged":page.overrides!=previous.overrides});
-        let revision = page.revision;
+        let message = message(previous, &page, base, false);
         inner.page = Some(page);
         inner.busy = true;
         inner.patches += 1;
         drop(inner);
-        protocol(owner,"Runtime.evaluate",json!({"expression":format!("__webryftAgent.apply({message})"),"contextId":context,"returnByValue":true,"awaitPromise":true}),move|owner,value|{
-            if value["result"]["value"]["revision"].as_u64()==Some(revision){owner.borrow().dom_ms.set(value["result"]["value"]["domMs"].as_f64());finish(owner,revision);}
-            else{owner.borrow().emit(Event::Error("DOM patch acknowledgement did not match its revision".into()));}Ok(())
-        }).map_err(|e|e.to_string())
+        apply(owner, context, message, true).map_err(|e| e.to_string())
     } else {
         inner.page = Some(page);
         inner.world.set(None);
@@ -296,4 +363,7 @@ pub(super) fn command(
         return Ok(());
     };
     protocol(owner,"Runtime.evaluate",json!({"expression":format!("__webryftAgent.command({})",json!({"operation":operation,"id":id,"revision":revision})),"contextId":context,"returnByValue":true}),|_,_|Ok(())).map_err(|e|e.to_string())
+}
+pub(super) fn probe(owner: &Rc<RefCell<Inner>>, context: i64, id: u32) -> Result<(), String> {
+    protocol(owner,"Runtime.evaluate",json!({"expression":format!("__webryftAgent.probe({id})"),"contextId":context,"returnByValue":true}),|_,_|Ok(())).map_err(|e|e.to_string())
 }

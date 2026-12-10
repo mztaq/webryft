@@ -1,7 +1,10 @@
 //! STA-only Win32/COM boundary. All objects are !Send and callbacks hold Weak owners.
 mod environment;
 mod incremental;
+mod presentation;
+mod resources;
 mod surfaces;
+mod telemetry;
 #[cfg(test)]
 mod tests;
 use super::{Event, Page};
@@ -46,7 +49,6 @@ pub fn close_all() {
     });
 }
 
-type AssetReply = (u64, std::io::Result<(Vec<u8>, &'static str)>);
 struct Inner {
     world: std::cell::Cell<Option<i64>>,
     binding_receiver: Option<ICoreWebView2DevToolsProtocolEventReceiver>,
@@ -54,6 +56,7 @@ struct Inner {
     queued: Option<Page>,
     patches: u64,
     dom_ms: std::cell::Cell<Option<f64>>,
+    telemetry: telemetry::Telemetry,
     live: bool,
     active: Rc<std::cell::Cell<bool>>,
     loaded: std::cell::Cell<Option<u64>>,
@@ -61,12 +64,14 @@ struct Inner {
     loads: u64,
     navigations: std::cell::Cell<u64>,
     captures: std::cell::Cell<u64>,
+    capture_busy: std::cell::Cell<bool>,
+    capture_pending: std::cell::Cell<bool>,
     navigation: std::cell::Cell<u64>,
     navigation_revision: std::cell::Cell<u64>,
     diagnostics: bool,
     environment: Option<ICoreWebView2Environment>,
-    io: Sender<(u64, std::path::PathBuf, String)>,
-    replies: Receiver<AssetReply>,
+    io: resources::Pool,
+    replies: Receiver<resources::Reply>,
     resources: std::collections::BTreeMap<
         u64,
         (
@@ -79,6 +84,7 @@ struct Inner {
     view: Option<ICoreWebView2>,
     page: Option<Page>,
     bounds: RECT,
+    parent: HWND,
     scale: f64,
     visible: bool,
     closed: bool,
@@ -146,25 +152,8 @@ impl Surface {
                 .ok()
                 .map_err(|e| e.to_string())?;
             let apartment = Apartment;
-            let (io, requests) = mpsc::channel::<(u64, std::path::PathBuf, String)>();
-            let (completed, replies) = mpsc::channel();
-            let events = sender.clone();
-            let notify = wake.clone();
-            std::thread::Builder::new()
-                .name("webryft-assets".into())
-                .spawn(move || {
-                    while let Ok((id, root, url)) = requests.recv() {
-                        if completed
-                            .send((id, super::assets::read(&root, &url)))
-                            .is_err()
-                        {
-                            break;
-                        }
-                        let _ = events.send(Event::AssetsReady);
-                        notify();
-                    }
-                })
-                .map_err(|e| e.to_string())?;
+            let (io, replies) =
+                resources::Pool::new(sender.clone(), wake.clone()).map_err(|e| e.to_string())?;
             let inner = Rc::new(RefCell::new(Inner {
                 world: Default::default(),
                 binding_receiver: None,
@@ -172,6 +161,7 @@ impl Surface {
                 queued: None,
                 patches: 0,
                 dom_ms: Default::default(),
+                telemetry: Default::default(),
                 live,
                 active,
                 loaded: Default::default(),
@@ -179,6 +169,8 @@ impl Surface {
                 loads: 0,
                 navigations: Default::default(),
                 captures: Default::default(),
+                capture_busy: Default::default(),
+                capture_pending: Default::default(),
                 navigation: std::cell::Cell::new(0),
                 navigation_revision: std::cell::Cell::new(0),
                 diagnostics: std::env::args().any(|a| a == "--capture-workspace"),
@@ -190,7 +182,16 @@ impl Surface {
                 controller: None,
                 view: None,
                 page: None,
-                bounds: RECT::default(),
+                // Prewarming must use a real viewport, even before Rune has
+                // shown a canvas. A zero-width browser can create enormous
+                // line layouts for large documents while it is hidden.
+                bounds: RECT {
+                    left: 0,
+                    top: 0,
+                    right: 1024,
+                    bottom: 768,
+                },
+                parent: hwnd,
                 scale: 1.0,
                 visible: false,
                 closed: false,
@@ -207,6 +208,7 @@ impl Surface {
     pub fn close(&self) {
         let mut inner = self.0.borrow_mut();
         inner.closed = true;
+        inner.io.cancel();
         if let Some(c) = inner.controller.take() {
             unsafe {
                 let _ = c.Close();
@@ -228,14 +230,16 @@ impl Surface {
             1.0
         };
         let [x, y, w, h] = bounds.map(|n| (f64::from(n) * scale).round() as i32);
+        let usable = bounds.iter().all(|n| n.is_finite()) && w > 0 && h > 0;
+        let visible = visible && usable;
         let rect = RECT {
             left: x,
             top: y,
-            right: x + w,
-            bottom: y + h,
+            right: x.saturating_add(w),
+            bottom: y.saturating_add(h),
         };
         unsafe {
-            if inner.scale != scale {
+            if usable && inner.scale != scale {
                 if let Some(c) = &inner.controller {
                     c.cast::<ICoreWebView2Controller3>()
                         .and_then(|c| c.SetRasterizationScale(scale))
@@ -243,7 +247,7 @@ impl Surface {
                 }
                 inner.scale = scale;
             }
-            if inner.bounds != rect {
+            if usable && inner.bounds != rect {
                 if let Some(c) = &inner.controller {
                     c.SetBounds(rect).map_err(|e| e.to_string())?;
                 }
@@ -256,6 +260,11 @@ impl Surface {
                 inner.visible = visible;
             }
         }
+        let resume_capture = visible && inner.capture_pending.get();
+        drop(inner);
+        if resume_capture {
+            capture(&self.0)?;
+        }
         Ok(())
     }
     pub fn load(&self, page: Page) -> Result<(), String> {
@@ -263,7 +272,7 @@ impl Surface {
     }
     pub fn metrics(&self) -> serde_json::Value {
         let inner = self.0.borrow();
-        serde_json::json!({"loads":inner.loads,"navigations":inner.navigations.get(),"captures":inner.captures.get(),"controller_ready":inner.controller.is_some(),"patches":inner.patches,"last_dom_ms":inner.dom_ms.get()})
+        serde_json::json!({"loads":inner.loads,"navigations":inner.navigations.get(),"captures":inner.captures.get(),"controller_ready":inner.controller.is_some(),"patches":inner.patches,"last_dom_ms":inner.dom_ms.get(),"ipc":inner.telemetry.ipc,"capture_samples":inner.telemetry.captures})
     }
     pub fn select(&self, id: usize, revision: u64) -> Result<(), String> {
         self.element_command("select", id, revision)
@@ -283,7 +292,9 @@ impl Surface {
             let result = if let Some(env) = &inner.environment {
                 unsafe {
                     match result {
-                        Ok((bytes, mime)) => respond(env, &args, &bytes, mime, 200, false),
+                        Ok((file, mime)) => websmith_native::file_stream(file).and_then(|stream| {
+                            respond_stream(env, &args, &stream, mime, 200, false)
+                        }),
                         Err(_) => respond(
                             env,
                             &args,
@@ -327,45 +338,7 @@ impl Surface {
         }
     }
     pub fn capture(&self) -> Result<(), String> {
-        let inner = self.0.borrow();
-        if !inner.visible {
-            return Err("Website canvas is hidden".into());
-        }
-        let revision = inner.page.as_ref().ok_or("No preview document")?.revision;
-        if inner.diagnostics {
-            eprintln!(
-                "CapturePreview requested: revision {revision}, visible {}, bounds {:?}",
-                inner.visible, inner.bounds
-            );
-        }
-        let view = inner.view.as_ref().ok_or("WebView2 is not ready")?;
-        inner.captures.set(inner.captures.get() + 1);
-        unsafe {
-            let stream = SHCreateMemStream(None).ok_or("Unable to allocate capture stream")?;
-            let captured = stream.clone();
-            let weak = Rc::downgrade(&self.0);
-            view.CapturePreview(
-                COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
-                &stream,
-                &CapturePreviewCompletedHandler::create(Box::new(move |result| {
-                    let png = result.and_then(|()| capture_bytes(&captured));
-                    if let Some(owner) = weak.upgrade() {
-                        if owner.borrow().diagnostics {eprintln!("CapturePreview completed: revision {revision}, visible {}, success {}",owner.borrow().visible,png.is_ok());}
-                        if owner.borrow().closed || !owner.borrow().visible {
-                            return Ok(());
-                        }
-                        match png {
-                            Ok(bytes) => owner.borrow().emit(Event::Capture(revision, bytes)),
-                            Err(error) => owner
-                                .borrow()
-                                .emit(Event::Error(format!("CapturePreview: {error}"))),
-                        }
-                    }
-                    Ok(())
-                })),
-            )
-            .map_err(|e| e.to_string())
-        }
+        capture(&self.0)
     }
 }
 impl Drop for Surface {
@@ -400,7 +373,15 @@ unsafe fn capture_bytes(stream: &IStream) -> windows::core::Result<Vec<u8>> {
 }
 
 unsafe fn navigate(owner: &Rc<RefCell<Inner>>) -> windows::core::Result<()> {
-    let inner = owner.borrow();
+    let mut inner = owner.borrow_mut();
+    if inner.view.is_some() && inner.page.is_some() {
+        inner.io.cancel();
+        for (_, (_, deferral)) in std::mem::take(&mut inner.resources) {
+            unsafe {
+                let _ = deferral.Complete();
+            }
+        }
+    }
     let (Some(view), Some(page)) = (&inner.view, &inner.page) else {
         return Ok(());
     };
@@ -512,13 +493,35 @@ unsafe fn configure(
                 };
                 if let Some((source, mime)) = response {
                     respond(&env, &args, source.as_bytes(), mime, 200, !page.live)?;
-                } else if inner.resources.len() < 64 {
+                } else if uri.len() > 16 * 1024 {
+                    respond(
+                        &env,
+                        &args,
+                        b"Resource URL exceeds its limit",
+                        "text/plain",
+                        414,
+                        false,
+                    )?;
+                } else if inner.resources.len() < resources::MAX_PENDING {
                     let root = page.root.clone();
                     let deferral = args.GetDeferral()?;
                     inner.next_resource += 1;
                     let id = inner.next_resource;
                     inner.resources.insert(id, (args, deferral));
-                    let _ = inner.io.send((id, root, uri));
+                    if inner.io.submit(id, root, uri).is_err()
+                        && let Some((args, deferral)) = inner.resources.remove(&id)
+                    {
+                        let result = respond(
+                            &env,
+                            &args,
+                            b"Asset queue is full",
+                            "text/plain",
+                            429,
+                            false,
+                        );
+                        let _ = deferral.Complete();
+                        result?;
+                    }
                 } else {
                     respond(
                         &env,
@@ -638,12 +641,92 @@ unsafe fn respond(
     unsafe {
         let stream =
             SHCreateMemStream(Some(bytes)).ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+        respond_stream(env, args, &stream, mime, status, design)
+    }
+}
+unsafe fn respond_stream(
+    env: &ICoreWebView2Environment,
+    args: &ICoreWebView2WebResourceRequestedEventArgs,
+    stream: &IStream,
+    mime: &str,
+    status: i32,
+    design: bool,
+) -> windows::core::Result<()> {
+    unsafe {
         let policy = if design {
             "\r\nContent-Security-Policy: script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'"
         } else {
             ""
         };
-        let response=env.CreateWebResourceResponse(&stream,status,&HSTRING::from(if status==200 {"OK"} else {"Unavailable"}),&HSTRING::from(format!("Content-Type: {mime}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff{policy}")))?;
+        let response=env.CreateWebResourceResponse(stream,status,&HSTRING::from(if status==200 {"OK"} else {"Unavailable"}),&HSTRING::from(format!("Content-Type: {mime}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff{policy}")))?;
         args.SetResponse(&response)
+    }
+}
+
+fn capture(owner: &Rc<RefCell<Inner>>) -> Result<(), String> {
+    let inner = owner.borrow();
+    let revision = inner.page.as_ref().ok_or("No preview document")?.revision;
+    if !inner.visible {
+        inner.capture_pending.set(true);
+        return Ok(());
+    }
+    if inner.busy || inner.loaded.get() != Some(revision) {
+        inner.capture_pending.set(true);
+        return Ok(());
+    }
+    if inner.diagnostics {
+        eprintln!(
+            "CapturePreview requested: revision {revision}, visible {}, bounds {:?}",
+            inner.visible, inner.bounds
+        );
+    }
+    let view = inner.view.as_ref().ok_or("WebView2 is not ready")?;
+    if inner.capture_busy.replace(true) {
+        inner.capture_pending.set(true);
+        return Ok(());
+    }
+    inner.capture_pending.set(false);
+    inner.captures.set(inner.captures.get() + 1);
+    let began = std::time::Instant::now();
+    unsafe {
+        let Some(stream) = SHCreateMemStream(None) else {
+            inner.capture_busy.set(false);
+            return Err("Unable to allocate capture stream".into());
+        };
+        let captured = stream.clone();
+        let weak = Rc::downgrade(owner);
+        let result = view.CapturePreview(
+                COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
+                &stream,
+                &CapturePreviewCompletedHandler::create(Box::new(move |result| {
+                    let png = result.and_then(|()| capture_bytes(&captured));
+                    if let Some(owner) = weak.upgrade() {
+                        owner.borrow().capture_busy.set(false);
+                        telemetry::Telemetry::push(&mut owner.borrow_mut().telemetry.captures, serde_json::json!({"revision":revision,"total_ms":began.elapsed().as_secs_f64()*1000.0,"png_bytes":png.as_ref().map_or(0,|bytes| bytes.len())}));
+                        if owner.borrow().diagnostics {eprintln!("CapturePreview completed: revision {revision}, visible {}, success {}",owner.borrow().visible,png.is_ok());}
+                        if owner.borrow().closed {
+                            return Ok(());
+                        }
+                        if !owner.borrow().visible {
+                            owner.borrow().capture_pending.set(true);
+                            return Ok(());
+                        }
+                        let again = owner.borrow().capture_pending.replace(false);
+                        match png {
+                            Ok(bytes) => owner.borrow().emit(Event::Capture(revision, bytes)),
+                            Err(error) => owner
+                                .borrow()
+                                .emit(Event::Error(format!("CapturePreview: {error}"))),
+                        }
+                        if again { let _ = capture(&owner); }
+                    }
+                    Ok(())
+                })),
+            )
+            .map_err(|e| e.to_string());
+        if result.is_err() {
+            inner.capture_busy.set(false);
+        }
+        result
     }
 }

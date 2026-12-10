@@ -6,6 +6,9 @@ license.workspace = true
 
 [dependencies]
 tempfile = "3.24"
+ropey = "1.6"
+serde = { version = "1", features = ["derive", "rc"] }
+websmith-native = { path = "../websmith-native" }
 
 [lints]
 workspace = true

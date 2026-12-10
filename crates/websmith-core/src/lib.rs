@@ -2,3 +2,4 @@
 
 pub mod local;
 pub mod saving;
+pub mod text;

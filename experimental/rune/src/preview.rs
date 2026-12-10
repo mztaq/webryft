@@ -33,6 +33,7 @@ pub struct Preview {
     pending_mode: Option<Mode>,
     worker: Option<crate::synchronization::Worker>,
     edit_epoch: u64,
+    presented_epoch: u64,
     preparing: Option<(u64, u64)>,
     first_pending: Option<f64>,
     live_page: Option<Page>,
@@ -54,7 +55,7 @@ pub struct Preview {
     sender: mpsc::Sender<Event>,
     receiver: mpsc::Receiver<Event>,
     pub mode: Mode,
-    pub model: Option<Html>,
+    pub model: Option<std::sync::Arc<Html>>,
     pub selected: Option<usize>,
     pub computed: BTreeMap<String, String>,
     pub attribute: TextEdit,
@@ -80,6 +81,7 @@ impl Default for Preview {
             pending_mode: None,
             worker: None,
             edit_epoch: 0,
+            presented_epoch: 0,
             preparing: None,
             first_pending: None,
             live_page: None,
@@ -301,6 +303,14 @@ impl State {
         }
     }
     pub fn source_changed(&mut self, tx: &mut Tx) {
+        if let Some(doc) = self.docs.get(self.active) {
+            doc.revision.set(
+                doc.revision
+                    .get()
+                    .checked_add(1)
+                    .expect("Document revision overflow"),
+            );
+        }
         self.preview.visual_selection = false;
         self.checkpoint_active();
         self.preview.edit_epoch += 1;
@@ -425,6 +435,11 @@ impl State {
         self.apply_visual_patch(patch, tx);
     }
     pub fn preview_layout(&mut self, bounds: [f32; 4], scale: f64) {
+        // The retained canvas has a zero-width slot in Code. Sending that to
+        // Chromium forces large pages to reflow at one pixel while hidden.
+        if self.preview.mode == Mode::Code {
+            return;
+        }
         self.preview.bounds = bounds;
         self.preview.scale = scale;
         self.preview_visibility();
@@ -684,28 +699,23 @@ impl State {
             self.start_preview();
         }
         self.activate_preview();
-        // Drain prepared source snapshots, accepting only the exact current
-        // document/epoch/buffer. Slow old jobs cannot overwrite later typing.
-        let mut prepared = None;
-        if let Some(worker) = &self.preview.worker {
-            while let Ok(result) = worker.results.try_recv() {
-                prepared = Some(result);
-            }
-        }
+        // Present newer snapshots of this document while typing continues. Browser
+        // drafts still require an exact source match before modifying the editor.
+        let prepared = self
+            .preview
+            .worker
+            .as_ref()
+            .and_then(|worker| worker.take());
         if let Some(result) = prepared {
             match result {
-                Ok(result)
-                    if result.document == self.docs[target].id
-                        && result.epoch == self.preview.edit_epoch
-                        && result.model.source == self.docs[target].edit.text =>
-                {
-                    self.preview.preparing = None;
+                Ok(result) if self.can_present(&result, target) => {
+                    if self.preview.preparing == Some((result.epoch, result.document)) {
+                        self.preview.preparing = None;
+                    }
                     self.accept_prepared(result, tx);
                     changed = true;
                 }
-                Ok(_) => {
-                    self.preview.preparing = None;
-                }
+                Ok(_) => {}
                 Err(error) => {
                     self.preview.preparing = None;
                     self.notice(error, true);
@@ -754,14 +764,14 @@ impl State {
             {
                 overrides.insert(
                     url.split('?').next().unwrap_or(&url).to_owned(),
-                    d.edit.text.clone(),
+                    d.snapshot(),
                 );
             }
         }
         let request = crate::synchronization::Request {
             epoch: self.preview.edit_epoch,
             document: doc.id,
-            source: doc.edit.text.clone(),
+            source: doc.snapshot(),
             root,
             relative,
             overrides,
@@ -799,8 +809,25 @@ impl State {
         }
         true
     }
+    fn can_present(&self, prepared: &crate::synchronization::Prepared, target: usize) -> bool {
+        let Some(doc) = self.docs.get(target) else {
+            return false;
+        };
+        prepared.document == doc.id
+            && prepared.epoch <= self.preview.edit_epoch
+            && (prepared.epoch < self.preview.edit_epoch || prepared.model.source == doc.edit.text)
+            && (self.preview.document != prepared.document
+                || prepared.epoch > self.preview.presented_epoch
+                || (prepared.epoch == self.preview.edit_epoch
+                    && self
+                        .preview
+                        .model
+                        .as_ref()
+                        .is_none_or(|old| old.source != prepared.model.source)))
+    }
     fn accept_prepared(&mut self, prepared: crate::synchronization::Prepared, _tx: &mut Tx) {
         let switched = self.preview.document != prepared.document;
+        self.preview.presented_epoch = prepared.epoch;
         if switched || self.preview.force_refresh {
             self.preview.editing = false;
             self.preview.pending_mode = None;
@@ -814,14 +841,26 @@ impl State {
                 return;
             }
         };
-        let live = Page {
-            root: prepared.root.clone(),
-            url: url.clone(),
-            html: prepared.model.source.clone(),
-            revision: self.preview.revision,
-            live: true,
-            overrides: prepared.overrides.clone(),
-        };
+        let live =
+            Page {
+                root: prepared.root.clone(),
+                url: url.clone(),
+                html: prepared.model.source.clone(),
+                revision: self.preview.revision,
+                live: true,
+                overrides: prepared.overrides.clone(),
+                source_token: Some(prepared.model.source.identity()),
+                semantics: Some(prepared.semantics.clone()),
+                text_delta: prepared.model.change.as_ref().map(|delta| {
+                    websmith_renderer::TextDelta {
+                        base: delta.base,
+                        node: delta.node,
+                        tag: delta.tag.clone(),
+                        original_id: delta.original_id.clone(),
+                        value: delta.value.clone(),
+                    }
+                }),
+            };
         let design = Page {
             root: prepared.root.clone(),
             url,
@@ -829,6 +868,9 @@ impl State {
             revision: self.preview.revision,
             live: false,
             overrides: prepared.overrides,
+            source_token: live.source_token,
+            semantics: live.semantics.clone(),
+            text_delta: live.text_delta.clone(),
         };
         if let Some(host) = &self.preview.host {
             if switched || self.preview.force_refresh {

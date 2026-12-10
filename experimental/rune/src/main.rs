@@ -17,6 +17,9 @@ mod workspace;
 
 use rune::AppSpec;
 use state::State;
+#[cfg(feature = "instrumentation")]
+#[global_allocator]
+static ALLOCATOR: procwatch::alloc::Counting = procwatch::alloc::Counting::system();
 
 fn spec() -> AppSpec<State> {
     AppSpec {
@@ -86,7 +89,12 @@ fn main() {
                                     .as_ref()
                                     .is_some_and(|m| m.source == rt.state.docs[i].edit.text)
                             }));
-                    p.drawn(rt.state.preview.mode, ready);
+                    let document = if rt.state.home {
+                        None
+                    } else {
+                        rt.state.docs.get(rt.state.active).map(|d| d.id)
+                    };
+                    p.drawn(rt.state.preview.mode, ready, document);
                 }
             });
     }

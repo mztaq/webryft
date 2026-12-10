@@ -96,6 +96,12 @@ impl Host {
     pub fn capture(&self) -> Result<(), String> {
         self.current().capture()
     }
+    pub fn presentation_marker(&self, id: u32) -> Result<(), String> {
+        presentation::marker(&self.current().0, id)
+    }
+    pub fn presentation_observed(&self, id: u32) -> Option<bool> {
+        presentation::observed(&self.current().0, id)
+    }
     pub fn close(&self) {
         self.design.close();
         self.live.close();

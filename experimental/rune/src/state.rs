@@ -2,11 +2,13 @@
 use crate::recovery::{Draft, Recovery};
 use crate::session::{self, Session};
 use rune::{CloseResponse, FileDialogOptions, Key, KeyEvent, TextEdit, Tx, Waker};
+use std::cell::RefCell;
 use std::{
     io,
     path::{Path, PathBuf},
     sync::mpsc,
 };
+use websmith_core::text::{Snapshot, Text};
 use websmith_core::{local, saving};
 use websmith_ui::formats::{self, FORMATS};
 
@@ -18,16 +20,23 @@ pub fn filename(path: &Path) -> String {
 }
 
 pub struct Document {
+    pub revision: std::cell::Cell<u64>,
     pub id: u64,
     pub name: String,
     pub edit: TextEdit,
-    pub saved: String,
-    pub clean: String,
+    pub saved: Text,
+    pub clean: Text,
+    snapshot: RefCell<Snapshot>,
     pub path: Option<PathBuf>,
     pub saving: bool,
 }
 
 impl Document {
+    pub fn snapshot(&self) -> Snapshot {
+        let mut latest = self.snapshot.borrow_mut();
+        *latest = latest.reconcile(&self.edit.text);
+        latest.clone()
+    }
     pub fn dirty(&self) -> bool {
         self.path.is_none() || self.edit.text != self.clean
     }
@@ -46,11 +55,12 @@ enum Reply {
     Site(PathBuf, io::Result<()>),
     Open(PathBuf, io::Result<String>),
     Browse(u64, PathBuf, io::Result<Vec<local::Entry>>),
-    Saved(u64, PathBuf, String, String, io::Result<()>),
+    Saved(u64, PathBuf, Text, Text, io::Result<()>),
     Preference(io::Result<()>),
 }
 
 pub struct State {
+    pub(crate) transformations: rune::Latest<crate::formatting::Formatted>,
     pub performance: Option<crate::performance::Performance>,
     pub presence: crate::discord::Presence,
     pub settings: bool,
@@ -97,6 +107,7 @@ impl Default for State {
     fn default() -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
+            transformations: rune::Latest::default(),
             performance: None,
             presence: crate::discord::Presence::default(),
             settings: false,
@@ -150,6 +161,9 @@ impl State {
         state.performance = crate::performance::Performance::from_args();
         state.capture = crate::capture::Capture::from_args();
         let args: Vec<_> = std::env::args().collect();
+        if state.performance.is_some() && args.iter().any(|arg| arg == "--profile-word-wrap") {
+            state.wrap = true;
+        }
         state.session.exam_mode |= args.iter().any(|a| a == "--exam");
         state.preview.select_on_load = args
             .windows(2)
@@ -183,7 +197,7 @@ impl State {
                     Ok((journal, drafts)) => {
                         let count = drafts.len();
                         for draft in drafts {
-                            state.add(draft.name, draft.source, draft.path);
+                            state.add(draft.name, draft.source.text().to_string(), draft.path);
                             if let Some(doc) = state.docs.last_mut() {
                                 doc.clean = draft.saved.clone();
                                 doc.saved = draft.saved;
@@ -204,6 +218,7 @@ impl State {
         }
     }
     pub fn setup(&mut self, waker: Waker) {
+        self.transformations.set_waker(waker.clone());
         if let Some(journal) = &self.recovery {
             journal.set_waker(waker.clone());
         }
@@ -248,7 +263,7 @@ impl State {
                     Draft {
                         name: doc.name.clone(),
                         path: doc.path.clone(),
-                        source: doc.edit.text.clone(),
+                        source: doc.snapshot(),
                         saved: doc.saved.clone(),
                     },
                 );
@@ -276,6 +291,8 @@ impl State {
             .update(crate::discord::Snapshot::from_state(self));
     }
     pub fn shutdown(&mut self, tx: &mut Tx) {
+        crate::performance::finish_idle();
+        self.transformations.cancel();
         self.presence.shutdown();
         self.flush_recovery(tx);
     }
@@ -336,10 +353,13 @@ impl State {
 
     pub fn add(&mut self, name: String, source: String, path: Option<PathBuf>) {
         self.next_id += 1;
+        let source: Text = source.into();
         self.docs.push(Document {
+            revision: std::cell::Cell::new(0),
             id: self.next_id,
             name,
-            edit: TextEdit::new(source.clone()),
+            edit: TextEdit::new(source.to_string()),
+            snapshot: RefCell::new(Snapshot::new(source.clone())),
             clean: source.clone(),
             saved: source,
             path,
@@ -504,11 +524,13 @@ impl State {
             return;
         }
         doc.saving = true;
-        let source = saving::source_for_save(&doc.saved, &doc.edit.text);
-        let editor_snapshot = doc.edit.text.clone();
+        let saved = doc.saved.clone();
+        let snapshot = doc.snapshot();
         let expected = (doc.path.as_ref() == Some(&path)).then(|| doc.saved.clone());
         self.notice("Saving…", false);
         let result = self.work(move || {
+            let editor_snapshot = snapshot.text();
+            let source: Text = saving::source_for_save(&saved, &editor_snapshot).into();
             let result = saving::save(&path, &source, expected.as_deref());
             Reply::Saved(id, path, source, editor_snapshot, result)
         });
@@ -604,7 +626,8 @@ impl State {
 
     pub fn poll(&mut self, now: f64, tx: &mut Tx) -> bool {
         let capture_changed = self.poll_capture(now, tx);
-        let mut changed = self.poll_preview(now, tx) || capture_changed;
+        let formatted = self.poll_formatting(tx);
+        let mut changed = self.poll_preview(now, tx) || capture_changed || formatted;
         changed |= self.poll_performance(now, tx);
         if let Some(journal) = &self.recovery
             && let Some(error) = journal.error()
@@ -632,6 +655,11 @@ impl State {
                         self.home = false;
                     } else {
                         self.add(filename(&path), source, Some(path.clone()));
+                        // TextEdit's field default is an end-of-value caret.
+                        // A newly opened document starts at the first line;
+                        // existing tabs above retain their selection and scroll.
+                        self.docs[self.active].edit.anchor = 0;
+                        self.docs[self.active].edit.focus = 0;
                     }
                     session::remember(&mut self.session.recent_files, path);
                     self.persist_preferences();

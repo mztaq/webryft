@@ -137,10 +137,13 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     let page = Page {
         root: root.clone(),
         url: super::super::document_url(std::path::Path::new("index.html"), 1).unwrap(),
-        html: html.preview(),
+        html: html.preview().into(),
         revision: 1,
         live: false,
         overrides: BTreeMap::new(),
+        source_token: None,
+        semantics: None,
+        text_delta: None,
     };
     host.load(page.clone()).unwrap();
     wait(&host, &events, |e| matches!(e, Event::Loaded(1)));
@@ -222,6 +225,24 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../experimental/rune/artifacts/native");
     std::fs::create_dir_all(&artifacts).unwrap();
     std::fs::write(artifacts.join("design-browser.png"), png).unwrap();
+    // A fallback refresh requested in Code mode waits without waking Chromium,
+    // then resumes when the retained website surface becomes visible again.
+    let before_capture = host.metrics()["captures"].as_u64().unwrap();
+    host.layout([0.0; 4], 1.0, false).unwrap();
+    assert_eq!(
+        evaluate(&host, &events, "innerWidth"),
+        1000,
+        "hiding the browser resized its retained viewport"
+    );
+    host.layout([0.0, 0.0, 1000.0, 760.0], 1.0, false).unwrap();
+    host.capture().unwrap();
+    assert_eq!(host.metrics()["captures"].as_u64(), Some(before_capture));
+    host.layout([0.0, 0.0, 1000.0, 760.0], 1.0, true).unwrap();
+    let Event::Capture(1, resumed) = wait(&host, &events, |e| matches!(e, Event::Capture(1, _)))
+    else {
+        unreachable!()
+    };
+    assert!(resumed.starts_with(b"\x89PNG\r\n\x1a\n"));
     // Match Rune's device-pixel bounds and rasterization scale at 200% DPI.
     unsafe {
         SetWindowPos(window.0, None, 0, 0, 1240, 860, SWP_NOMOVE | SWP_NOZORDER).unwrap();
@@ -265,10 +286,13 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     );
     let mut page = page;
     page.revision = 2;
-    page.html = page.html.replace(
-        "href=\"styles/site.css\"",
-        "href=\"styles/site.css?revision=asset-v2\"",
-    );
+    page.html = page
+        .html
+        .replace(
+            "href=\"styles/site.css\"",
+            "href=\"styles/site.css?revision=asset-v2\"",
+        )
+        .into();
     page.url = super::super::document_url(std::path::Path::new("index.html"), 2).unwrap();
     page.overrides.insert(
         "https://webryft.local/styles/site.css".into(),
@@ -297,7 +321,7 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     assert_eq!(retained["agent"], "undefined");
     assert_eq!(retained["binding"], "undefined");
     page.live = true;
-    page.html = source.clone();
+    page.html = source.clone().into();
     page.revision = 3;
     page.url = super::super::document_url(std::path::Path::new("index.html"), 3).unwrap();
     host.load(page.clone()).unwrap();
@@ -321,10 +345,12 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
         page.revision = revision;
         page.url =
             super::super::document_url(std::path::Path::new("index.html"), revision).unwrap();
-        page.html = source.replace(
-            "A closer look at our coast.",
-            &format!("Revision {revision}"),
-        );
+        page.html = source
+            .replace(
+                "A closer look at our coast.",
+                &format!("Revision {revision}"),
+            )
+            .into();
         host.load(page.clone()).unwrap();
     }
     wait(&host, &events, |e| matches!(e, Event::Loaded(12)));
@@ -399,7 +425,8 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
         html: websmith_html::Html::parse(
             &source.replace("A closer look at our coast.", "First draft"),
         )
-        .preview(),
+        .preview()
+        .into(),
         ..page.clone()
     };
     host.load(draft_page.clone()).unwrap();
@@ -422,7 +449,8 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     draft_page.revision = 14;
     draft_page.html =
         websmith_html::Html::parse(&source.replace("A closer look at our coast.", "Second draft"))
-            .preview();
+            .preview()
+            .into();
     host.load(draft_page).unwrap();
     let mut loaded = false;
     let mut committed = false;
@@ -452,10 +480,12 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     host.layout([0.0, 0.0, 1000.0, 760.0], 1.0, false).unwrap();
     let mut script_page = page;
     script_page.revision = 15;
-    script_page.html = source.replace(
-        "window.scriptRuns=(window.scriptRuns||0)+1;",
-        "window.scriptRuns=(window.scriptRuns||0)+10;",
-    );
+    script_page.html = source
+        .replace(
+            "window.scriptRuns=(window.scriptRuns||0)+1;",
+            "window.scriptRuns=(window.scriptRuns||0)+10;",
+        )
+        .into();
     host.prepare(script_page).unwrap();
     assert_eq!(evaluate(&host, &events, "window.scriptRuns"), 1);
     assert_eq!(host.metrics()["navigations"], 2);
@@ -463,5 +493,193 @@ fn real_webview_renders_local_site_and_design_edits_without_running_site_scripts
     wait(&host, &events, |e| matches!(e, Event::Loaded(15)));
     assert_eq!(evaluate(&host, &events, "window.scriptRuns"), 10);
     assert_eq!(host.metrics()["navigations"], 3);
+    image_resources_load_completely(&host, &events);
+    bounded_source_updates(&host, &events, &root);
     host.close();
+}
+
+fn image_resources_load_completely(host: &Host, events: &mpsc::Receiver<Event>) {
+    let directory = tempfile::tempdir().unwrap();
+    let mut source = String::from("<!doctype html><html><body>");
+    for index in 0..96 {
+        std::fs::write(directory.path().join(format!("image-{index}.svg")),
+            "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect width='16' height='16' fill='#24685e'/></svg>").unwrap();
+        source.push_str(&format!(
+            "<img src='image-{index}.svg' alt='Coast {index}'>"
+        ));
+    }
+    source.push_str("</body></html>");
+    host.load(Page {
+        root: directory.path().canonicalize().unwrap(),
+        url: crate::document_url(std::path::Path::new("gallery.html"), 16).unwrap(),
+        html: websmith_html::Html::parse(&source).preview().into(),
+        revision: 16,
+        live: false,
+        overrides: BTreeMap::new(),
+        source_token: None,
+        semantics: None,
+        text_delta: None,
+    })
+    .unwrap();
+    wait(host, events, |e| matches!(e, Event::Loaded(16)));
+    assert_eq!(
+        evaluate(
+            host,
+            events,
+            "[...document.images].filter(image=>image.complete&&image.naturalWidth===16).length"
+        ),
+        96,
+        "bounded resource loading dropped valid images"
+    );
+}
+
+fn bounded_source_updates(host: &Host, events: &mpsc::Receiver<Event>, root: &std::path::Path) {
+    let output = std::env::var_os("WEBRYFT_BENCHMARK_OUTPUT");
+    let sizes = if output.is_some() {
+        vec![
+            10 * 1024,
+            100 * 1024,
+            1024 * 1024,
+            5 * 1024 * 1024,
+            16 * 1024 * 1024,
+        ]
+    } else {
+        vec![10 * 1024]
+    };
+    let mut results = vec![];
+    let mut revision = 100;
+    for (bytes, live) in sizes
+        .into_iter()
+        .flat_map(|bytes| [(bytes, false), (bytes, true)])
+    {
+        let mut source="<!doctype html><html><head><meta charset='utf-8'></head><body><h1 id='target'>Coast</h1>".to_owned();
+        let paragraph = format!("<p>{}</p>", "Marine fieldwork. ".repeat(64));
+        while source.len() + paragraph.len() + 14 < bytes {
+            source.push_str(&paragraph);
+        }
+        source.push_str("</body></html>");
+        let mut model = websmith_html::Html::parse(&source);
+        let semantics = Arc::new(crate::Semantics::new(&source));
+        let mut page = Page {
+            root: root.to_owned(),
+            url: crate::document_url(std::path::Path::new("performance.html"), revision).unwrap(),
+            html: model.preview().into(),
+            revision,
+            live,
+            overrides: BTreeMap::new(),
+            source_token: Some(model.source.identity()),
+            semantics: Some(semantics),
+            text_delta: None,
+        };
+        let startup = Instant::now();
+        host.load(page.clone()).unwrap();
+        wait(
+            host,
+            events,
+            |e| matches!(e,Event::Loaded(r)if *r==revision),
+        );
+        let startup_ms = startup.elapsed().as_secs_f64() * 1000.0;
+        let navigations = host.metrics()["navigations"].clone();
+        let n = if output.is_some() { 31 } else { 3 };
+        let mut samples = vec![];
+        for step in 0..n {
+            let value = format!("Coast {step} &amp; sea");
+            let next = source.replace(">Coast</h1>", &format!(">{value}</h1>"));
+            let began = Instant::now();
+            let updated = model.reparse(next.into());
+            let delta = updated
+                .change
+                .as_ref()
+                .expect("Data-only edit must be incremental");
+            revision += 1;
+            page.revision = revision;
+            page.html = updated.preview().into();
+            page.source_token = Some(updated.source.identity());
+            page.text_delta = Some(crate::TextDelta {
+                base: delta.base,
+                node: delta.node,
+                tag: delta.tag.clone(),
+                original_id: delta.original_id.clone(),
+                value: delta.value.clone(),
+            });
+            let preparation_ms = began.elapsed().as_secs_f64() * 1000.0;
+            let began = Instant::now();
+            host.load(page.clone()).unwrap();
+            wait(
+                host,
+                events,
+                |e| matches!(e,Event::Loaded(r)if *r==revision),
+            );
+            let ready_ms = began.elapsed().as_secs_f64() * 1000.0;
+            let metrics = host.metrics();
+            let ipc = metrics[if live { "live" } else { "design" }]["ipc"]
+                .as_array()
+                .or_else(|| metrics["ipc"].as_array())
+                .and_then(|v| v.last())
+                .cloned();
+            samples.push(
+                serde_json::json!({"preparation_ms":preparation_ms,"ready_ms":ready_ms,"ipc":ipc}),
+            );
+            assert_eq!(
+                evaluate(
+                    host,
+                    events,
+                    "document.getElementById('target').textContent"
+                ),
+                format!("Coast {step} & sea")
+            );
+            model = updated;
+        }
+        assert_eq!(host.metrics()["navigations"], navigations);
+        // A runtime-mutated target must reject a leaf delta before changing its
+        // revision, then recover through the exact same full-source revision.
+        evaluate(
+            host,
+            events,
+            "document.getElementById('target').innerHTML='<b>runtime</b>';true",
+        );
+        let updated = model.reparse(source.clone().into());
+        let delta = updated.change.as_ref().unwrap();
+        revision += 1;
+        page.revision = revision;
+        page.html = updated.preview().into();
+        page.source_token = Some(updated.source.identity());
+        page.text_delta = Some(crate::TextDelta {
+            base: delta.base,
+            node: delta.node,
+            tag: delta.tag.clone(),
+            original_id: delta.original_id.clone(),
+            value: delta.value.clone(),
+        });
+        host.load(page.clone()).unwrap();
+        wait(
+            host,
+            events,
+            |e| matches!(e,Event::Loaded(r)if *r==revision),
+        );
+        assert_eq!(
+            evaluate(
+                host,
+                events,
+                "document.getElementById('target').textContent"
+            ),
+            "Coast"
+        );
+        // An unchanged source/CSS revision sends neither HTML nor a leaf delta.
+        revision += 1;
+        page.revision = revision;
+        page.text_delta = None;
+        host.load(page).unwrap();
+        wait(
+            host,
+            events,
+            |e| matches!(e,Event::Loaded(r)if *r==revision),
+        );
+        assert_eq!(host.metrics()["navigations"], navigations);
+        results.push(serde_json::json!({"bytes":source.len(),"n":n,"startup_ms":startup_ms,"samples":samples,"metrics":host.metrics()}));
+        revision += 1;
+    }
+    if let Some(output) = output {
+        std::fs::write(output,serde_json::to_vec_pretty(&serde_json::json!({"scope":"Actual WebView2, warm environment, 5ms test message-pump sleep; readiness excludes child presentation. No Rune editor/rendering overhead in this component workload.","results":results})).unwrap()).unwrap();
+    }
 }

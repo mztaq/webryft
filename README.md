@@ -22,6 +22,7 @@ Install Rust 1.99.1 with rustfmt and Clippy, the Windows MSVC build tools and
 Microsoft Edge WebView2 Runtime. The runtime must be installed before offline use.
 
 ```powershell
+python scripts/prepare-rune.py
 cargo +1.99.1 run --manifest-path experimental/rune/Cargo.toml
 ```
 

@@ -19,7 +19,13 @@ websmith-css = { path = "../../crates/websmith-css" }
 websmith-renderer = { path = "../../crates/websmith-renderer" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tempfile = "3.24"
+memchr = "2.8"
 discord-rich-presence = "1.1.0"
+procwatch = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39", optional = true }
+
+[features]
+instrumentation = ["rune/frame-profile", "dep:procwatch"]
 
 [dev-dependencies]
 tempfile = "3.24"
@@ -37,6 +43,9 @@ accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[patch."https://github.com/anomalyco/rune"]
+rune = { path = ".framework/rune" }
 
 [target."cfg(windows)".dependencies]
 named_pipe = "0.4.1"

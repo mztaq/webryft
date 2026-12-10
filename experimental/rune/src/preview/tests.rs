@@ -1,6 +1,17 @@
 use super::*;
 use crate::commands::{self, Action};
 
+#[test]
+fn hidden_code_layout_preserves_the_last_browser_viewport() {
+    let mut s = State::default();
+    s.preview.mode = Mode::Design;
+    s.preview_layout([100.0, 120.0, 800.0, 600.0], 2.0);
+    let previous = (s.preview.bounds, s.preview.scale);
+    s.preview.mode = Mode::Code;
+    s.preview_layout([900.0, 120.0, 0.0, 600.0], 1.0);
+    assert_eq!((s.preview.bounds, s.preview.scale), previous);
+}
+
 fn authoring(source: &str) -> State {
     let mut s = State::default();
     s.add("index.html".into(), source.into(), None);
@@ -23,6 +34,43 @@ fn select(s: &mut State, tag: &str) -> usize {
 }
 fn sync(s: &mut State) {
     s.poll_preview(10.0, &mut Tx::default());
+}
+
+#[test]
+fn preview_progress_is_monotonic_and_cannot_overwrite_newer_source() {
+    let mut s = authoring("<h1>Initial</h1>");
+    let document = s.docs[0].id;
+    s.docs[0].edit.anchor = 0;
+    s.docs[0].edit.focus = s.docs[0].edit.text.len();
+    s.docs[0].edit.insert("<h1>Prepared</h1>");
+    s.source_changed(&mut Tx::default());
+    let prepared = crate::synchronization::prepare(crate::synchronization::Request {
+        epoch: s.preview.edit_epoch,
+        document,
+        source: s.docs[0].snapshot(),
+        root: std::env::temp_dir(),
+        relative: "index.html".into(),
+        overrides: BTreeMap::new(),
+    })
+    .unwrap();
+    s.docs[0].edit.anchor = 0;
+    s.docs[0].edit.focus = s.docs[0].edit.text.len();
+    s.docs[0].edit.insert("<h1>Still typing</h1>");
+    s.source_changed(&mut Tx::default());
+    assert!(s.can_present(&prepared, 0));
+    s.accept_prepared(prepared.clone(), &mut Tx::default());
+    assert_eq!(s.docs[0].edit.text, "<h1>Still typing</h1>");
+    assert!(!s.can_present(&prepared, 0));
+    let patch = s
+        .preview
+        .model
+        .as_ref()
+        .unwrap()
+        .text(0, "Stale visual draft");
+    s.apply_visual_patch(patch, &mut Tx::default());
+    assert_eq!(s.docs[0].edit.text, "<h1>Still typing</h1>");
+    s.add("other.html".into(), "<p>Another document</p>".into(), None);
+    assert!(!s.can_present(&prepared, s.active));
 }
 
 #[test]

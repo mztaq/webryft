@@ -1,13 +1,16 @@
-param([string]$Name='current', [int]$Runs=3)
+param([string]$Name='current', [int]$Runs=3, [string]$Site='', [string]$Document='index.html', [ValidateSet('Code','Design','Split','Live')][string]$View='Design', [string]$Executable='', [switch]$ChildPresentation, [switch]$WarmProfile, [switch]$WithoutSyntax, [switch]$WordWrap, [ValidateRange(1,1000)][int]$Samples=40)
 $ErrorActionPreference='Stop'
 if ($Name -notmatch '^[a-zA-Z0-9_-]+$' -or $Runs -lt 1 -or $Runs -gt 10) { throw 'Use a simple name and 1–10 runs.' }
 $repo=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $repo 'experimental/rune/target/release/webryft.exe'
-$site=Join-Path $repo 'tests/fixtures/igcse-site'
+$sitePath=Join-Path $repo 'tests/fixtures/igcse-site'
+if ($Site) { $sitePath=(Resolve-Path -LiteralPath $Site).Path }
+if ($Executable) { $exe=(Resolve-Path -LiteralPath $Executable).Path }
 $output=Join-Path $repo "experimental/rune/artifacts/performance/$Name"
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 $previousProfile=$env:WEBVIEW2_USER_DATA_FOLDER
 $previousCpuFirst=$env:RUNE_CPU_FIRST
+$previousStart=$env:WEBRYFT_PROFILE_START_EPOCH_MS
 if (-not ('WebryftProfileWindow' -as [type])) {
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
@@ -21,12 +24,18 @@ public static class WebryftProfileWindow {
 try {
     $env:RUNE_CPU_FIRST='off'
     foreach ($run in 1..$Runs) {
-        $env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $output ('profile-'+[guid]::NewGuid().ToString('N'))
+        $env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $output $(if($WarmProfile){'profile-warm'}else{'profile-'+[guid]::NewGuid().ToString('N')})
         $result=Join-Path $output "run-$run.json"
         $clock=[Diagnostics.Stopwatch]::StartNew()
-        $app=Start-Process -FilePath $exe -ArgumentList @('--isolated','--project',('"'+$site+'"'),'--open',('"'+(Join-Path $site 'index.html')+'"'),'--view','Design','--profile-views',('"'+$result+'"')) -WindowStyle Normal -PassThru -RedirectStandardOutput (Join-Path $output "run-$run.stdout.log") -RedirectStandardError (Join-Path $output "run-$run.stderr.log")
+        $arguments=@('--isolated','--project',('"'+$sitePath+'"'),'--open',('"'+(Join-Path $sitePath $Document)+'"'),'--view',$View,'--profile-views',('"'+$result+'"'))
+        if ($ChildPresentation) {$arguments+='--profile-child-presentation'}
+        if ($WithoutSyntax) {$arguments+='--profile-without-syntax'}
+        if ($WordWrap) {$arguments+='--profile-word-wrap'}
+        $arguments+=@('--profile-samples',[string]$Samples)
+        $env:WEBRYFT_PROFILE_START_EPOCH_MS=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds().ToString([Globalization.CultureInfo]::InvariantCulture)
+        $app=Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Normal -PassThru -RedirectStandardOutput (Join-Path $output "run-$run.stdout.log") -RedirectStandardError (Join-Path $output "run-$run.stderr.log")
         $null=$app.Handle
-        $memory=@(); $windowMs=$null; $presented=$false
+        $memory=@(); $windowMs=$null; $presented=$false; $completed=$false
         try {
             do {
                 Start-Sleep -Milliseconds 500
@@ -52,10 +61,20 @@ try {
             $app.WaitForExit()
             if ($app.ExitCode -ne 0 -or !(Test-Path -LiteralPath $result)) { throw "View benchmark failed (PID $($app.Id), exit $($app.ExitCode)); see $output" }
             $data=Get-Content -Raw -LiteralPath $result | ConvertFrom-Json
-            if ($data.samples.Count -ne 40) { throw 'Incomplete view benchmark samples' }
-            $metadata=[ordered]@{name=$Name; run=$run; commit=(& git -C $repo rev-parse HEAD); os=[Environment]::OSVersion.VersionString; logicalProcessors=[Environment]::ProcessorCount; cpu=(Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name); gpu=@(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name); windowHandleObservedMs=$windowMs; elapsedMs=$clock.Elapsed.TotalMilliseconds; memory=$memory; scope='Fresh WebView2 profile each run; warm OS caches, not a reboot/cold-disk measurement. Process-tree sums can double-count shared resident pages. GPU startup forced for Rune frame telemetry. No security flags changed.'}
+            if ($data.samples.Count -ne $Samples) { throw 'Incomplete view benchmark samples' }
+            $completed=$true
+            $binaryHash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+            $metadata=[ordered]@{name=$Name; run=$run; commit=(& git -C $repo rev-parse HEAD); os=[Environment]::OSVersion.VersionString; logicalProcessors=[Environment]::ProcessorCount; cpu=(Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name); gpu=@(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name); windowHandleObservedMs=$windowMs; elapsedMs=$clock.Elapsed.TotalMilliseconds; memory=$memory; profileReuse=[bool]$WarmProfile; document=$Document; scope='Fresh process, warm OS caches; profile reuse recorded in profileReuse, not a reboot/cold-disk measurement. Process-tree sums can double-count shared resident pages. GPU startup forced for Rune frame telemetry. No security flags changed.'}
+            $metadata['binarySha256']=$binaryHash
+            $metadata['workingTreeDirty']=[bool](& git -C $repo status --porcelain)
             [IO.File]::WriteAllText((Join-Path $output "run-$run.system.json"),($metadata | ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
             Write-Output "Profiled $Name run $run`: $result"
-        } finally { if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null } }
+        } finally {
+            if (!$completed) {
+                $failure=[ordered]@{name=$Name;run=$run;completed=$false;elapsedMs=$clock.Elapsed.TotalMilliseconds;document=$Document;memory=$memory;scope='Incomplete run retained for diagnosis; do not include in completed-run percentiles.'}
+                [IO.File]::WriteAllText((Join-Path $output "run-$run.failure.json"),($failure|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+            }
+            if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null }
+        }
     }
-} finally { $env:WEBVIEW2_USER_DATA_FOLDER=$previousProfile; $env:RUNE_CPU_FIRST=$previousCpuFirst }
+} finally { $env:WEBVIEW2_USER_DATA_FOLDER=$previousProfile; $env:RUNE_CPU_FIRST=$previousCpuFirst; $env:WEBRYFT_PROFILE_START_EPOCH_MS=$previousStart }

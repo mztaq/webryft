@@ -186,11 +186,17 @@ fn authoring_views_keep_canvas_source_and_tools_accessible_after_resize() {
             click(&mut rt, &format!("mode-{}", mode.name()), time as f64 + 1.0);
             assert_eq!(rt.state.preview.mode, mode);
             assert_eq!(
-                rt.find("website-canvas").is_some(),
+                rt.presented("website-canvas")
+                    .is_some_and(|(rect, opacity)| opacity > 0.01
+                        && rect[2] > 1.0
+                        && rect[3] > 1.0),
                 mode != crate::preview::Mode::Code
             );
             assert_eq!(
-                rt.find("source-1").is_some(),
+                rt.presented("source-1")
+                    .is_some_and(|(rect, opacity)| opacity > 0.01
+                        && rect[2] > 1.0
+                        && rect[3] > 1.0),
                 matches!(
                     mode,
                     crate::preview::Mode::Code | crate::preview::Mode::Split
@@ -201,6 +207,120 @@ fn authoring_views_keep_canvas_source_and_tools_accessible_after_resize() {
             }
         }
     }
+}
+
+#[test]
+fn view_switches_retain_editor_path_scroll_selection_and_block_hidden_typing() {
+    use crate::{
+        commands::{self, Action},
+        preview::Mode,
+    };
+    let mut rt = runtime((1320.0, 850.0));
+    let source = format!(
+        "<html><body>\n{}</body></html>",
+        "<p>Coast 🌊</p>\n".repeat(1000)
+    );
+    rt.state.add("index.html".into(), source.clone(), None);
+    rt.state.docs[0].edit.anchor = 0;
+    rt.state.docs[0].edit.focus = 0;
+    rt.frame(0.0);
+    click(&mut rt, "source-1", 1.0);
+    let viewport = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("scroll") && e.path.contains("source-1"))
+        .unwrap()
+        .path;
+    rt.update(|_, tx| tx.scroll_to_instant(viewport, 0.0, 400.0));
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+    let scroll = |rt: &Runtime<State>| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some("input") && e.path.contains("source-1"))
+            .expect("mounted source field")
+    };
+    let before = scroll(&rt);
+    assert!(
+        before.scrolled[1] > 300.0,
+        "test did not scroll the source: {:?}",
+        rt.elements()
+            .into_iter()
+            .filter(|e| e.path.contains("source-1")
+                && matches!(e.key.as_deref(), Some("scroll" | "input")))
+            .map(|e| (e.path, e.rect, e.scroll_axes, e.scrolled, e.text_size))
+            .collect::<Vec<_>>()
+    );
+    let selection = (rt.state.docs[0].edit.anchor, rt.state.docs[0].edit.focus);
+    for mode in [Mode::Design, Mode::Live, Mode::Split, Mode::Code] {
+        rt.update(|s, tx| commands::execute(s, Action::View(mode), tx));
+        rt.frame(0.0);
+        rt.settle_all();
+        rt.frame(0.0);
+        let current = scroll(&rt);
+        assert_eq!(current.path, before.path, "editor remounted in {mode:?}");
+        assert_eq!(
+            current.text_size, before.text_size,
+            "unwrapped text reflowed in {mode:?}"
+        );
+        assert!(
+            (current.scrolled[1] - before.scrolled[1]).abs() < 1.0,
+            "source scroll changed in {mode:?}"
+        );
+        assert_eq!(
+            (rt.state.docs[0].edit.anchor, rt.state.docs[0].edit.focus),
+            selection
+        );
+        if matches!(mode, Mode::Design | Mode::Live) {
+            assert!(
+                !rt.elements()
+                    .iter()
+                    .any(|e| e.path.contains("source-1") && e.focused)
+            );
+            rt.key(KeyEvent {
+                key: Key::Text("must not enter hidden source".into()),
+                mods: Mods::default(),
+            });
+            rt.frame(0.0);
+            assert_eq!(rt.state.docs[0].edit.text, source);
+        }
+    }
+    click(&mut rt, "source-1", 2.0);
+    rt.key(KeyEvent {
+        key: Key::Text(" still editable ".into()),
+        mods: Mods::default(),
+    });
+    rt.frame(0.0);
+    assert!(rt.state.docs[0].edit.text.contains(" still editable "));
+    command(&mut rt, 'z', 3.0);
+    assert_eq!(rt.state.docs[0].edit.text, source);
+}
+
+#[test]
+fn design_first_document_accepts_keyboard_undo_after_returning_to_code() {
+    use crate::{
+        commands::{self, Action},
+        preview::Mode,
+    };
+    let mut rt = runtime((1320.0, 850.0));
+    let original = "<html><body><p>Coast</p></body></html>";
+    rt.state.add("index.html".into(), original.into(), None);
+    rt.state.preview.mode = Mode::Design;
+    rt.frame(0.0);
+    rt.update(|s, _| {
+        s.docs[0]
+            .edit
+            .undo_group(|edit| edit.insert("<p>Paragraph</p>"));
+    });
+    rt.frame(1.0);
+    rt.update(|s, tx| commands::execute(s, Action::View(Mode::Code), tx));
+    rt.frame(2.0);
+    click(&mut rt, "source-1", 3.0);
+    command(&mut rt, 'z', 4.0);
+    assert_eq!(rt.state.docs[0].edit.text, original);
+    command(&mut rt, 'y', 5.0);
+    assert!(rt.state.docs[0].edit.text.contains("<p>Paragraph</p>"));
 }
 
 #[test]
@@ -222,6 +342,8 @@ fn compact_workspace_inserts_formats_and_undoes_without_duplicate_metadata() {
     rt.state.docs[0].edit.undo();
     assert_eq!(rt.state.docs[0].edit.text, original);
     click(&mut rt, "format-code", 2.0);
+    await_io(&mut rt.state, |s| !s.transformations.is_pending());
+    rt.state.poll_formatting(&mut rune::Tx::default());
     assert_ne!(rt.state.docs[0].edit.text, original);
     rt.state.docs[0].edit.undo();
     assert_eq!(rt.state.docs[0].edit.text, original);
@@ -379,6 +501,160 @@ fn shortcuts_open_queued_native_dialogs_and_saving_preserves_undo() {
     );
     command(&mut rt, 'w', 8.0);
     assert!(rt.state.closing.is_some());
+}
+
+#[test]
+fn opening_starts_at_first_line_and_reopening_keeps_existing_selection() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("source.css");
+    std::fs::write(&path, "p { color: red; }\n\nbody { margin: 0; }\n").unwrap();
+    let mut state = State::default();
+    state.open(path.clone());
+    await_io(&mut state, |s| s.docs.len() == 1);
+    assert_eq!(
+        (state.docs[0].edit.anchor, state.docs[0].edit.focus),
+        (0, 0)
+    );
+    state.docs[0].edit.anchor = 4;
+    state.docs[0].edit.focus = 9;
+    state.open(path);
+    await_io(&mut state, |s| s.status == "File opened");
+    assert_eq!(state.docs.len(), 1);
+    assert_eq!(
+        (state.docs[0].edit.anchor, state.docs[0].edit.focus),
+        (4, 9)
+    );
+}
+
+#[test]
+fn unwrapped_paragraph_layout_preserves_unicode_lines_geometry_and_undo() {
+    for middle in ["second line\nthird line", "مرحبا بالعالم\n日本語 🌊"] {
+        let source = format!("{}\n{middle}\nlast", "a wide source line ".repeat(50));
+        for scale in [1.0, 2.0] {
+            let mut rt = Runtime::new(
+                rune::TextEdit::new(&source),
+                |edit: &rune::TextEdit, _| {
+                    rune::col().size(240.0, 300.0).child(
+                        rune::text_input(edit, rune::TextStyle::new(14.0, 400.0))
+                            .nowrap()
+                            .key("field")
+                            .label("Source geometry fixture")
+                            .w_full()
+                            .on_edit(|edit: &mut rune::TextEdit| edit),
+                    )
+                },
+                (240.0, 300.0),
+                Env::new(true, scale),
+            );
+            rt.frame(0.0);
+            let assert_lines = |rt: &Runtime<rune::TextEdit>| {
+                let starts: Vec<_> = std::iter::once(0)
+                    .chain(rt.state.text.match_indices('\n').map(|(i, _)| i + 1))
+                    .collect();
+                for (index, &byte) in starts.iter().enumerate() {
+                    let line = rt.text_line("field", byte).unwrap();
+                    assert_eq!(line.start, byte);
+                    assert_eq!(
+                        line.prev,
+                        index.checked_sub(1).map(|i| starts[i]),
+                        "previous: scale {scale}, line {index}, edited {}",
+                        rt.state.text.contains("new\n")
+                    );
+                    assert_eq!(
+                        line.next,
+                        starts.get(index + 1).copied(),
+                        "next: scale {scale}, line {index}, edited {}",
+                        rt.state.text.contains("new\n")
+                    );
+                    assert!(line.rect.iter().all(|v| v.is_finite()));
+                    if index > 0 {
+                        assert!(
+                            line.rect[1]
+                                > rt.text_line("field", starts[index - 1]).unwrap().rect[1]
+                        );
+                    }
+                }
+                let long = rt.text_line("field", starts[1] - 2).unwrap();
+                assert_eq!(long.start, 0, "unwrapped source acquired a soft break");
+                assert!(long.rect[2] > 240.0, "horizontal extent was clipped");
+            };
+            assert_lines(&rt);
+            rt.state.anchor = source
+                .find("日本語")
+                .or_else(|| source.find("third"))
+                .unwrap();
+            rt.state.focus = rt.state.anchor;
+            rt.state.insert("new\n");
+            let edited = rt.state.text.clone();
+            rt.invalidate();
+            rt.frame(1.0);
+            assert_lines(&rt);
+            rt.state.undo();
+            rt.invalidate();
+            rt.frame(2.0);
+            assert_eq!(rt.state.text, source);
+            assert_lines(&rt);
+            rt.state.redo();
+            rt.invalidate();
+            rt.frame(3.0);
+            assert_eq!(rt.state.text, edited);
+            assert_lines(&rt);
+        }
+    }
+}
+
+#[test]
+fn large_unwrapped_input_settles_and_shapes_a_far_scrolled_line() {
+    for scale in [1.0, 2.0] {
+        let last = "مرحبا 日本語 🌊 ".repeat(100);
+        let source = format!("{}{}", "coastal fieldwork\n".repeat(20_000), last);
+        fn view(edit: &rune::TextEdit, _: &mut rune::Cx<rune::TextEdit>) -> rune::El {
+            rune::col()
+                .key("viewport")
+                .size(320.0, 180.0)
+                .scroll(rune::ScrollSpec::default())
+                .child(
+                    rune::text_input(edit, rune::TextStyle::new(14.0, 400.0))
+                        .nowrap()
+                        .caret_blink(false)
+                        .key("field")
+                        .label("Large source viewport")
+                        .w_full()
+                        .on_edit(|edit: &mut rune::TextEdit| edit),
+                )
+        }
+        let mut rt = Runtime::new(
+            rune::TextEdit::new(&source),
+            view,
+            (320.0, 180.0),
+            Env::new(true, scale),
+        );
+        rt.state.anchor = 0;
+        rt.state.focus = 0;
+        let mut animating = true;
+        for _ in 0..16 {
+            animating = rt.frame(1.0 / 60.0);
+            if !animating {
+                break;
+            }
+        }
+        assert!(!animating, "offscreen paragraphs kept the input drawing");
+        rt.update(|_, tx| tx.scroll_to_instant("viewport", 0.0, 1e9));
+        rt.frame(1.0 / 60.0);
+        let line = rt.text_line("field", source.len() - last.len()).unwrap();
+        assert_eq!(line.start, source.len() - last.len());
+        assert!(line.rect[2] > 320.0, "far Unicode line was not shaped");
+        let mut reference = Runtime::new(
+            rune::TextEdit::new(&last),
+            view,
+            (320.0, 180.0),
+            Env::new(true, scale),
+        );
+        reference.frame(0.0);
+        let expected = reference.text_line("field", 0).unwrap().rect[2];
+        assert!((line.rect[2] - expected).abs() < 1.0);
+        assert_eq!(rt.state.text, source);
+    }
 }
 
 #[test]

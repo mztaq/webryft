@@ -4,6 +4,8 @@ $repo = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $repo 'experimental/rune'
 $manifest = Join-Path $project 'Cargo.toml'
 $artifacts = Join-Path $project 'artifacts'
+& python (Join-Path $PSScriptRoot 'prepare-rune.py')
+if ($LASTEXITCODE -ne 0) { throw 'Preparing the pinned Rune dependency failed' }
 New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
 
 function Invoke-Cargo([string[]]$Arguments) {

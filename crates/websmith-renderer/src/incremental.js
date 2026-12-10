@@ -2,11 +2,11 @@
   'use strict';
   // Private CDP execution context. No editing API is installed in the page world.
   const initial = __INITIAL__;
-  const sources = new WeakMap();
-  const bind = (actual,spec,map=sources) => {
+  let sources = new WeakMap(), actuals = new WeakMap();
+  const bind = (actual,spec,map=sources,reverse=actuals) => {
     if(!actual||!spec||actual.nodeType!==spec.nodeType||actual.nodeName!==spec.nodeName)return;
-    map.set(actual,spec);const a=[...actual.childNodes],b=[...spec.childNodes];
-    for(let i=0;i<Math.min(a.length,b.length);i++)bind(a[i],b[i],map);
+    map.set(actual,spec);reverse.set(spec,actual);const a=[...actual.childNodes],b=[...spec.childNodes];
+    for(let i=0;i<Math.min(a.length,b.length);i++)bind(a[i],b[i],map,reverse);
   };
   bind(document.documentElement,new DOMParser().parseFromString(initial.html,'text/html').documentElement);
   let revision = initial.revision, selected = null, editing = null, scheduled = false;
@@ -37,6 +37,7 @@
     committing=false;editingStatus();send('committed',{});
   };
   let overlay = null, border = null;
+  let probe = null;
   const outline = () => {
     if (!overlay) return;
     if (!selected?.isConnected) { overlay.style.display='none'; return; }
@@ -72,6 +73,11 @@
     document.addEventListener('keydown',e=>{if(editing&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();editing.blur();}},true);
   }
   globalThis.__webryftAgent={
+    probe(id) {
+      if(!probe){probe=document.createElement('webryft-presentation-probe');probe.style.cssText='position:fixed!important;left:0!important;top:0!important;width:4px!important;height:4px!important;pointer-events:none!important;z-index:2147483647!important';probe.attachShadow({mode:'closed'});document.documentElement.append(probe);}
+      probe.style.setProperty('background',`rgb(${48+id%128},${96+(id*7)%128},${32+(id*13)%128})`,'important');
+      return true;
+    },
     command(message) {
       if(initial.live||message.revision!==revision)return false;
       if(message.operation==='commit'){committing=true;if(editing)publishText(editing);finishCommit();return true;}
@@ -83,30 +89,57 @@
       if(message.baseRevision!==revision||message.revision<=revision)throw new Error('Stale DOM patch');
       const began=performance.now(),scroll=[scrollX,scrollY],active=document.activeElement;
       const caret=active&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
-      const next=new DOMParser().parseFromString(message.html,'text/html'),controls=new Map();
-      const specs=new WeakMap();bind(next.documentElement,next.documentElement.cloneNode(true),specs);
-      morphdom(document.documentElement,next.documentElement,{
-        getNodeKey:n=>n.nodeType===1&&n.id||undefined,
-        onBeforeNodeDiscarded:n=>n!==overlay,
-        onNodeAdded:n=>{const spec=specs.get(n);if(spec)bind(n,spec);},
-        onBeforeElUpdated(from,to) {
-          const previous=sources.get(from),spec=specs.get(to);if(spec)sources.set(from,spec);
-          if(previous&&spec&&previous.isEqualNode(spec))return false;
-          // An echo of an earlier submitted draft must not overwrite newer
-          // typing. Re-publish the latest draft against the acknowledged revision.
-          if((from===editing||pendingDrafts.has(from))&&(from.textContent===to.textContent||submitted.get(from)?.includes(to.textContent))){from.setAttribute('data-webryft-node',to.getAttribute('data-webryft-node'));return false;}
-          if(from===editing){from.removeAttribute('contenteditable');editing=null;send('editing',{value:false});}
-          if(from===overlay||from.tagName==='SCRIPT'||from.isEqualNode(to))return false;
-          if(['INPUT','TEXTAREA','SELECT'].includes(from.tagName)&&from.getAttribute('value')===to.getAttribute('value')&&from.getAttribute('checked')===to.getAttribute('checked')&&from.getAttribute('type')===to.getAttribute('type')&&(from.tagName!=='TEXTAREA'||from.textContent===to.textContent)&&(from.tagName!=='SELECT'||previous?.isEqualNode(spec)))
-            controls.set(from,{value:from.value,checked:from.checked,selectedIndex:from.selectedIndex});
-          return true;
+      const keepDraft = (from,value) => (from===editing||pendingDrafts.has(from))&&(from.textContent===value||submitted.get(from)?.includes(value));
+      if(message.text){
+        const delta=message.text;
+        const n=initial.live?document.getElementById(delta.id):document.querySelector(`[data-webryft-node="${Number(delta.node)}"]`);
+        const spec=n&&sources.get(n);
+        if(!n||!spec||n.tagName.toLowerCase()!==delta.tag||spec.children.length||n.children.length||typeof delta.value!=='string')return {needsFull:true};
+        if(!keepDraft(n,delta.value)&&n.textContent!==delta.value){
+          if(n===editing){n.removeAttribute('contenteditable');editing=null;}
+          n.textContent=delta.value;
         }
-      });
-      for(const [n,state]of controls)if(n.isConnected){n.value=state.value;if('checked'in n)n.checked=state.checked;if(n.tagName==='SELECT')n.selectedIndex=state.selectedIndex;}
+        // Every authored node belongs to one coherent private source tree.
+        // Mutating its leaf also updates ancestor comparisons for later undo.
+        spec.textContent=delta.value;
+      }else if(typeof message.html==='string'){
+        const next=new DOMParser().parseFromString(message.html,'text/html'),controls=new Map();
+        const stable=document.implementation.createHTMLDocument('');
+        stable.replaceChild(stable.importNode(next.documentElement,true),stable.documentElement);
+        const specs=new WeakMap();bind(next.documentElement,stable.documentElement,specs,new WeakMap());
+        const nextSources=new WeakMap(),nextActuals=new WeakMap();
+        const remember=(actual,spec)=>{if(spec){nextSources.set(actual,spec);nextActuals.set(spec,actual);}};
+        const remap=(old,spec)=>{
+          const actual=actuals.get(old);if(actual)remember(actual,spec);
+          const a=old.childNodes,b=spec.childNodes;
+          for(let i=0;i<Math.min(a.length,b.length);i++)remap(a[i],b[i]);
+        };
+        morphdom(document.documentElement,next.documentElement,{
+          getNodeKey:n=>n.nodeType===1&&n.id||undefined,
+          onBeforeNodeDiscarded:n=>n!==overlay&&n!==probe,
+          onNodeAdded:n=>{const spec=specs.get(n);if(spec)bind(n,spec,nextSources,nextActuals);},
+          onBeforeElUpdated(from,to) {
+            const previous=sources.get(from),spec=specs.get(to);remember(from,spec);
+            if(previous&&spec&&previous.isEqualNode(spec)){remap(previous,spec);return false;}
+            if(keepDraft(from,to.textContent)){from.setAttribute('data-webryft-node',to.getAttribute('data-webryft-node'));return false;}
+            if(from===editing){from.removeAttribute('contenteditable');editing=null;send('editing',{value:false});}
+            if(from===overlay||from.tagName==='SCRIPT'){if(previous&&spec)remap(previous,spec);return false;}
+            if(from.isEqualNode(to)){if(spec)bind(from,spec,nextSources,nextActuals);return false;}
+            if(['INPUT','TEXTAREA','SELECT'].includes(from.tagName)&&from.getAttribute('value')===to.getAttribute('value')&&from.getAttribute('checked')===to.getAttribute('checked')&&from.getAttribute('type')===to.getAttribute('type')&&(from.tagName!=='TEXTAREA'||from.textContent===to.textContent)&&(from.tagName!=='SELECT'||previous?.isEqualNode(spec)))
+              controls.set(from,{value:from.value,checked:from.checked,selectedIndex:from.selectedIndex});
+            return true;
+          }
+        });
+        sources=nextSources;actuals=nextActuals;
+        for(const [n,state]of controls)if(n.isConnected){n.value=state.value;if('checked'in n)n.checked=state.checked;if(n.tagName==='SELECT')n.selectedIndex=state.selectedIndex;}
+      }
       if(active?.isConnected&&active!==document.body){active.focus({preventScroll:true});if(caret)try{active.setSelectionRange(...caret);}catch(_){}}
       const sheets=[];
+      const changedSheets=Array.isArray(message.cssChanged)?new Set(message.cssChanged):null;
       if(message.cssChanged)for(const link of document.querySelectorAll('link[rel~="stylesheet"][href]')){
         const url=new URL(link.href,document.baseURI);url.searchParams.set('__webryft_css_revision',String(message.revision));
+        const key=new URL(link.href,document.baseURI);key.search='';key.hash='';
+        if(changedSheets&&!changedSheets.has(key.href))continue;
         sheets.push(new Promise((resolve,reject)=>{link.addEventListener('load',resolve,{once:true});link.addEventListener('error',()=>reject(new Error('Stylesheet update failed')),{once:true});link.href=url.href;}));
       }
       revision=message.revision;await Promise.all(sheets);

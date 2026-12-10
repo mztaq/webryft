@@ -37,9 +37,8 @@ pub fn resolve(root: &Path, uri: &str) -> io::Result<std::path::PathBuf> {
     Ok(path)
 }
 
-pub fn read(root: &Path, uri: &str) -> io::Result<(Vec<u8>, &'static str)> {
-    let path = resolve(root, uri)?;
-    let mime = match path
+pub(crate) fn mime(path: &Path) -> &'static str {
+    match path
         .extension()
         .and_then(|s| s.to_str())
         .unwrap_or("")
@@ -65,8 +64,7 @@ pub fn read(root: &Path, uri: &str) -> io::Result<(Vec<u8>, &'static str)> {
         "wav" => "audio/wav",
         "ogg" => "audio/ogg",
         _ => "application/octet-stream",
-    };
-    Ok((std::fs::read(path)?, mime))
+    }
 }
 
 #[cfg(test)]
@@ -75,7 +73,7 @@ mod tests {
     #[test]
     fn refuses_traversal_encoded_separators_and_alternate_streams() {
         for path in ["%2e%2e/secret", "a%2fb", "a%5cb", "a%3ab", "a%00b", "a."] {
-            assert!(read(Path::new("."), &format!("https://webryft.local/{path}")).is_err());
+            assert!(resolve(Path::new("."), &format!("https://webryft.local/{path}")).is_err());
         }
     }
 }

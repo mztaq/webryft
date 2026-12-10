@@ -3,6 +3,9 @@
 *.user
 .idea/
 .vscode/
+__pycache__/
 .references/
 experimental/rune/target/
 experimental/rune/artifacts/
+experimental/rune/.framework/
+experimental/performance/target/
