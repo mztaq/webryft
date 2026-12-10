@@ -1,0 +1,44 @@
+name: Rune migration preview
+on:
+  push:
+    branches: ["experiment/rune-native"]
+  pull_request:
+    paths: ["experimental/rune/**", "crates/**", "assets/**", "scripts/**", "tests/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rune-preview.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare pinned Rune layout patch
+        run: python scripts/prepare-rune.py
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: |
+            .
+            experimental/rune
+      - name: Format, compile, lint, test, release and render Rune
+        shell: pwsh
+        run: ./scripts/verify-rune.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Webryft-Rune-Preview
+          path: experimental/rune/target/release/webryft.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Webryft-Rune-Visual
+          path: experimental/rune/artifacts/

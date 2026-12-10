@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "webryft"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+license = "MIT"
+publish = false
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39", features = ["tooling", "native-file-dialog"] }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+websmith-core = { path = "../../crates/websmith-core" }
+websmith-ui = { path = "../../crates/websmith-ui" }
+websmith-html = { path = "../../crates/websmith-html" }
+websmith-css = { path = "../../crates/websmith-css" }
+websmith-renderer = { path = "../../crates/websmith-renderer" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3.24"
+memchr = "2.8"
+discord-rich-presence = "1.1.0"
+procwatch = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39", optional = true }
+
+[features]
+instrumentation = ["rune/frame-profile", "dep:procwatch"]
+
+[dev-dependencies]
+tempfile = "3.24"
+
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "c3a8473772204814c96a0ed9a42609b9a5828e39" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[patch."https://github.com/anomalyco/rune"]
+rune = { path = ".framework/rune" }
+
+[target."cfg(windows)".dependencies]
+named_pipe = "0.4.1"

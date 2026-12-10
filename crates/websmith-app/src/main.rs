@@ -21,7 +21,7 @@ fn main() -> iced::Result {
         } else {
             None
         };
-    iced::application("Websmith", Workspace::update, Workspace::view)
+    iced::application("Webryft", Workspace::update, Workspace::view)
         .theme(|_| Theme::Dark)
         .window_size((1320.0, 850.0))
         .run_with(move || {
@@ -243,7 +243,7 @@ fn action(command: &str) -> Option<Message> {
         "Open Site" => Some(Message::OpenProject),
         "Folder List" => Some(Message::ToggleLeft),
         "Toolbox" => Some(Message::ToggleRight),
-        "About Websmith" => Some(Message::About),
+        "About Webryft" => Some(Message::About),
         _ => None,
     }
 }
@@ -337,7 +337,7 @@ impl Workspace {
             Message::Styles(styles) => self.styles = styles,
             Message::ToggleLeft => self.left = !self.left,
             Message::ToggleRight => self.right = !self.right,
-            Message::About => self.status = "Websmith 0.1.0 | Development preview".into(),
+            Message::About => self.status = "Webryft 0.1.0 | Development preview".into(),
         }
         iced::Task::none()
     }

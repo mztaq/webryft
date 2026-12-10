@@ -22,21 +22,16 @@ pub fn entries(folder: &Path) -> io::Result<Vec<Entry>> {
             });
         }
     }
-    entries.sort_by(|a, b| {
-        b.directory.cmp(&a.directory).then_with(|| {
-            a.path
+    entries.sort_by_cached_key(|entry| {
+        (
+            !entry.directory,
+            entry
+                .path
                 .file_name()
                 .unwrap_or_default()
                 .to_string_lossy()
-                .to_lowercase()
-                .cmp(
-                    &b.path
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .to_lowercase(),
-                )
-        })
+                .to_lowercase(),
+        )
     });
     Ok(entries)
 }

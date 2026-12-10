@@ -1,0 +1,1530 @@
+{
+  "machine": {
+    "os": "Microsoft Windows NT 10.0.26200.0",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-1260P",
+    "gpu": [
+      "NVIDIA GeForce MX550",
+      "Intel(R) Iris(R) Xe Graphics"
+    ],
+    "logicalProcessors": 16
+  },
+  "cold_ready_ms": {
+    "n": 3,
+    "p50": 3234.994,
+    "p95": 3260.9593999999997,
+    "max": 3260.9593999999997
+  },
+  "warm_ready_ms": {
+    "n": 84,
+    "p50": 5.49435,
+    "p95": 7.6381,
+    "max": 12.123800000000001
+  },
+  "warm_native_frame_ms": {
+    "n": 84,
+    "p50": 5.49435,
+    "p95": 7.6381,
+    "max": 12.123800000000001
+  },
+  "warm_observed_ready_ms": {
+    "n": 84,
+    "p50": 10.444700000000001,
+    "p95": 20.4693,
+    "max": 22.017599999999998
+  },
+  "warm_scanout_ms": {
+    "n": 84,
+    "p50": 19.857750000000124,
+    "p95": 29.800600000000486,
+    "max": 29.939700000000812
+  },
+  "mode_ready_ms": {
+    "Code": {
+      "n": 21,
+      "p50": 5.7172,
+      "p95": 7.0084,
+      "max": 7.2198
+    },
+    "Design": {
+      "n": 21,
+      "p50": 5.3362,
+      "p95": 6.9243999999999994,
+      "max": 7.3797999999999995
+    },
+    "Split": {
+      "n": 21,
+      "p50": 4.0052,
+      "p95": 4.553,
+      "max": 5.2886
+    },
+    "Live": {
+      "n": 21,
+      "p50": 6.8342,
+      "p95": 9.2853,
+      "max": 12.123800000000001
+    }
+  },
+  "source_sync_ms": {
+    "n": 24,
+    "p50": 90.08175,
+    "p95": 90.5291,
+    "max": 90.6045
+  },
+  "runs": [
+    {
+      "cold_ready_ms": 3260.9593999999997,
+      "renderer": {
+        "captures": 10,
+        "design": {
+          "captures": 9,
+          "controller_ready": true,
+          "last_dom_ms": 1.899999998509884,
+          "loads": 9,
+          "navigations": 1,
+          "patches": 8
+        },
+        "live": {
+          "captures": 1,
+          "controller_ready": true,
+          "last_dom_ms": 2.700000002980232,
+          "loads": 9,
+          "navigations": 1,
+          "patches": 8
+        },
+        "loads": 18,
+        "navigations": 2,
+        "shared_environment": true
+      },
+      "warm_samples": [
+        {
+          "dispatch_ms": 0.1138,
+          "frame_seq": 24,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.7407,
+          "observed_ready_ms": 11.1746,
+          "ready_ms": 3.7407,
+          "request_ms": 8241.831100000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.59139999999934
+        },
+        {
+          "dispatch_ms": 3.2409000000000003,
+          "frame_seq": 26,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 7.8835999999999995,
+          "observed_ready_ms": 20.1996,
+          "ready_ms": 7.8835999999999995,
+          "request_ms": 8461.8119,
+          "revision": 1,
+          "scanout_latency_ms": 29.60989999999947
+        },
+        {
+          "dispatch_ms": 1.9829,
+          "frame_seq": 28,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 6.8552,
+          "observed_ready_ms": 19.6582,
+          "ready_ms": 6.8552,
+          "request_ms": 8692.1579,
+          "revision": 1,
+          "scanout_latency_ms": 29.265800000001036
+        },
+        {
+          "dispatch_ms": 3.2245,
+          "frame_seq": 30,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 7.3797999999999995,
+          "observed_ready_ms": 20.0844,
+          "ready_ms": 7.3797999999999995,
+          "request_ms": 8912.0016,
+          "revision": 1,
+          "scanout_latency_ms": 29.42200000000048
+        },
+        {
+          "dispatch_ms": 0.0837,
+          "frame_seq": 32,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.9157999999999995,
+          "observed_ready_ms": 16.7909,
+          "ready_ms": 3.9157999999999995,
+          "request_ms": 9144.8688,
+          "revision": 1,
+          "scanout_latency_ms": 26.554299999999785
+        },
+        {
+          "dispatch_ms": 3.4949,
+          "frame_seq": 34,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.357,
+          "observed_ready_ms": 20.51,
+          "ready_ms": 6.357,
+          "request_ms": 9361.6462,
+          "revision": 1,
+          "scanout_latency_ms": 29.773600000000442
+        },
+        {
+          "dispatch_ms": 0.49779999999999996,
+          "frame_seq": 36,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 4.5315,
+          "observed_ready_ms": 10.190100000000001,
+          "ready_ms": 4.5315,
+          "request_ms": 9591.914599999998,
+          "revision": 1,
+          "scanout_latency_ms": 19.50130000000172
+        },
+        {
+          "dispatch_ms": 3.0591,
+          "frame_seq": 38,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 6.3309999999999995,
+          "observed_ready_ms": 18.164900000000003,
+          "ready_ms": 6.3309999999999995,
+          "request_ms": 9803.782,
+          "revision": 1,
+          "scanout_latency_ms": 27.637700000001132
+        },
+        {
+          "dispatch_ms": 0.1434,
+          "frame_seq": 40,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.2023,
+          "observed_ready_ms": 10.568100000000001,
+          "ready_ms": 4.2023,
+          "request_ms": 10031.8611,
+          "revision": 1,
+          "scanout_latency_ms": 19.54029999999875
+        },
+        {
+          "dispatch_ms": 3.3105,
+          "frame_seq": 42,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 7.0237,
+          "observed_ready_ms": 20.530099999999997,
+          "ready_ms": 7.0237,
+          "request_ms": 10251.6788,
+          "revision": 1,
+          "scanout_latency_ms": 29.740200000000186
+        },
+        {
+          "dispatch_ms": 1.0452000000000001,
+          "frame_seq": 44,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.8905,
+          "observed_ready_ms": 10.0947,
+          "ready_ms": 5.8905,
+          "request_ms": 10481.7678,
+          "revision": 1,
+          "scanout_latency_ms": 19.643700000000536
+        },
+        {
+          "dispatch_ms": 3.0641000000000003,
+          "frame_seq": 46,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 6.1234,
+          "observed_ready_ms": 20.353099999999998,
+          "ready_ms": 6.1234,
+          "request_ms": 10701.4694,
+          "revision": 1,
+          "scanout_latency_ms": 29.939700000000812
+        },
+        {
+          "dispatch_ms": 0.0901,
+          "frame_seq": 48,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.553,
+          "observed_ready_ms": 10.206399999999999,
+          "ready_ms": 4.553,
+          "request_ms": 10931.5272,
+          "revision": 1,
+          "scanout_latency_ms": 19.86120000000119
+        },
+        {
+          "dispatch_ms": 3.9806,
+          "frame_seq": 50,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.7267,
+          "observed_ready_ms": 19.8614,
+          "ready_ms": 6.7267,
+          "request_ms": 11141.9175,
+          "revision": 1,
+          "scanout_latency_ms": 29.487600000000384
+        },
+        {
+          "dispatch_ms": 0.6232,
+          "frame_seq": 52,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.0673,
+          "observed_ready_ms": 10.1085,
+          "ready_ms": 5.0673,
+          "request_ms": 11371.6337,
+          "revision": 1,
+          "scanout_latency_ms": 19.778699999998935
+        },
+        {
+          "dispatch_ms": 1.6978,
+          "frame_seq": 54,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.9304,
+          "observed_ready_ms": 22.017599999999998,
+          "ready_ms": 4.9304,
+          "request_ms": 11581.8325,
+          "revision": 1,
+          "scanout_latency_ms": 29.573599999999715
+        },
+        {
+          "dispatch_ms": 0.1111,
+          "frame_seq": 56,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.3504,
+          "observed_ready_ms": 10.2952,
+          "ready_ms": 4.3504,
+          "request_ms": 11811.712,
+          "revision": 1,
+          "scanout_latency_ms": 19.6859000000004
+        },
+        {
+          "dispatch_ms": 4.0444,
+          "frame_seq": 58,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 7.6381,
+          "observed_ready_ms": 20.410600000000002,
+          "ready_ms": 7.6381,
+          "request_ms": 12031.6678,
+          "revision": 1,
+          "scanout_latency_ms": 29.724200000000565
+        },
+        {
+          "dispatch_ms": 1.4709,
+          "frame_seq": 60,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 7.2198,
+          "observed_ready_ms": 10.110299999999999,
+          "ready_ms": 7.2198,
+          "request_ms": 12261.5059,
+          "revision": 1,
+          "scanout_latency_ms": 19.90810000000056
+        },
+        {
+          "dispatch_ms": 2.2706,
+          "frame_seq": 62,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 5.8361,
+          "observed_ready_ms": 19.9632,
+          "ready_ms": 5.8361,
+          "request_ms": 12471.853299999999,
+          "revision": 1,
+          "scanout_latency_ms": 29.554200000000492
+        },
+        {
+          "dispatch_ms": 0.1148,
+          "frame_seq": 64,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.7361999999999997,
+          "observed_ready_ms": 10.0608,
+          "ready_ms": 3.7361999999999997,
+          "request_ms": 12701.569899999999,
+          "revision": 1,
+          "scanout_latency_ms": 19.787900000001173
+        },
+        {
+          "dispatch_ms": 5.6513,
+          "frame_seq": 66,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 9.2853,
+          "observed_ready_ms": 19.795199999999998,
+          "ready_ms": 9.2853,
+          "request_ms": 12911.95,
+          "revision": 1,
+          "scanout_latency_ms": 29.445799999999508
+        },
+        {
+          "dispatch_ms": 0.5878,
+          "frame_seq": 68,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.0315,
+          "observed_ready_ms": 9.9909,
+          "ready_ms": 5.0315,
+          "request_ms": 13131.9544,
+          "revision": 1,
+          "scanout_latency_ms": 19.449499999998807
+        },
+        {
+          "dispatch_ms": 3.5611,
+          "frame_seq": 70,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 6.9243999999999994,
+          "observed_ready_ms": 20.2568,
+          "ready_ms": 6.9243999999999994,
+          "request_ms": 13352.1801,
+          "revision": 1,
+          "scanout_latency_ms": 29.22150000000147
+        },
+        {
+          "dispatch_ms": 0.1078,
+          "frame_seq": 72,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.8023000000000002,
+          "observed_ready_ms": 9.952,
+          "ready_ms": 3.8023000000000002,
+          "request_ms": 13581.678699999999,
+          "revision": 1,
+          "scanout_latency_ms": 19.719100000002072
+        },
+        {
+          "dispatch_ms": 3.1527,
+          "frame_seq": 74,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 5.8595,
+          "observed_ready_ms": 20.9395,
+          "ready_ms": 5.8595,
+          "request_ms": 13801.589899999999,
+          "revision": 1,
+          "scanout_latency_ms": 29.803600000001097
+        },
+        {
+          "dispatch_ms": 1.8716,
+          "frame_seq": 76,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 7.0084,
+          "observed_ready_ms": 10.0332,
+          "ready_ms": 7.0084,
+          "request_ms": 14031.6621,
+          "revision": 1,
+          "scanout_latency_ms": 19.73830000000089
+        },
+        {
+          "dispatch_ms": 3.1812,
+          "frame_seq": 78,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 6.7225,
+          "observed_ready_ms": 20.4693,
+          "ready_ms": 6.7225,
+          "request_ms": 14252.0448,
+          "revision": 1,
+          "scanout_latency_ms": 29.35020000000077
+        }
+      ],
+      "sync_samples": [
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 80,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 4.0813999999999995,
+          "observed_ready_ms": 90.605,
+          "ready_ms": 90.6045,
+          "request_ms": 14481.5854,
+          "revision": 2
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 89,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 84.7609,
+          "observed_ready_ms": 90.1365,
+          "ready_ms": 90.1361,
+          "request_ms": 14781.5188,
+          "revision": 3
+        },
+        {
+          "dispatch_ms": 0.0005,
+          "frame_seq": 95,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 84.1408,
+          "observed_ready_ms": 89.8967,
+          "ready_ms": 89.8964,
+          "request_ms": 15071.7446,
+          "revision": 4
+        },
+        {
+          "dispatch_ms": 0.0003,
+          "frame_seq": 101,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 82.7516,
+          "observed_ready_ms": 89.8393,
+          "ready_ms": 89.839,
+          "request_ms": 15361.8212,
+          "revision": 5
+        },
+        {
+          "dispatch_ms": 0.0003,
+          "frame_seq": 107,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.42280000000001,
+          "observed_ready_ms": 89.937,
+          "ready_ms": 89.93669999999999,
+          "request_ms": 15651.7824,
+          "revision": 6
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 113,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.188,
+          "observed_ready_ms": 89.9743,
+          "ready_ms": 89.9739,
+          "request_ms": 15941.6922,
+          "revision": 7
+        },
+        {
+          "dispatch_ms": 0.0005,
+          "frame_seq": 119,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 84.0587,
+          "observed_ready_ms": 90.1125,
+          "ready_ms": 90.1121,
+          "request_ms": 16231.6468,
+          "revision": 8
+        },
+        {
+          "dispatch_ms": 0.0005,
+          "frame_seq": 125,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 84.5468,
+          "observed_ready_ms": 90.003,
+          "ready_ms": 90.0026,
+          "request_ms": 16521.846,
+          "revision": 9
+        }
+      ],
+      "frame_cpu_update_ms": {
+        "n": 99,
+        "p50": 2.9227,
+        "p95": 25.2001,
+        "max": 26.4956
+      },
+      "frame_cpu_encode_ms": {
+        "n": 99,
+        "p50": 0.5567000000000002,
+        "p95": 2.3891999999999998,
+        "max": 7.825399999999999
+      },
+      "memory": {
+        "appPrivateMiB": {
+          "n": 25,
+          "p50": 79.90234375,
+          "p95": 82.2265625,
+          "max": 82.6875
+        },
+        "treePrivateMiB": {
+          "n": 25,
+          "p50": 461.78125,
+          "p95": 499.12109375,
+          "max": 501.84375
+        },
+        "treeWorkingMiB": {
+          "n": 25,
+          "p50": 634.21484375,
+          "p95": 647.625,
+          "max": 651.90625
+        }
+      }
+    },
+    {
+      "cold_ready_ms": 3234.994,
+      "renderer": {
+        "captures": 10,
+        "design": {
+          "captures": 9,
+          "controller_ready": true,
+          "last_dom_ms": 1.7999999970197678,
+          "loads": 9,
+          "navigations": 1,
+          "patches": 8
+        },
+        "live": {
+          "captures": 1,
+          "controller_ready": true,
+          "last_dom_ms": 2.600000001490116,
+          "loads": 9,
+          "navigations": 1,
+          "patches": 8
+        },
+        "loads": 18,
+        "navigations": 2,
+        "shared_environment": true
+      },
+      "warm_samples": [
+        {
+          "dispatch_ms": 0.1615,
+          "frame_seq": 24,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.5482,
+          "observed_ready_ms": 10.200199999999999,
+          "ready_ms": 4.5482,
+          "request_ms": 8267.1341,
+          "revision": 1,
+          "scanout_latency_ms": 19.85150000000067
+        },
+        {
+          "dispatch_ms": 3.9464,
+          "frame_seq": 26,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.4243,
+          "observed_ready_ms": 10.2966,
+          "ready_ms": 6.4243,
+          "request_ms": 8487.204399999999,
+          "revision": 1,
+          "scanout_latency_ms": 19.780800000002273
+        },
+        {
+          "dispatch_ms": 1.0601,
+          "frame_seq": 28,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.8450999999999995,
+          "observed_ready_ms": 10.052800000000001,
+          "ready_ms": 5.8450999999999995,
+          "request_ms": 8707.2932,
+          "revision": 1,
+          "scanout_latency_ms": 19.6825000000008
+        },
+        {
+          "dispatch_ms": 2.3368,
+          "frame_seq": 30,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.983,
+          "observed_ready_ms": 20.2435,
+          "ready_ms": 4.983,
+          "request_ms": 8917.4817,
+          "revision": 1,
+          "scanout_latency_ms": 29.49330000000009
+        },
+        {
+          "dispatch_ms": 0.08610000000000001,
+          "frame_seq": 32,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.1234,
+          "observed_ready_ms": 10.152,
+          "ready_ms": 4.1234,
+          "request_ms": 9147.1325,
+          "revision": 1,
+          "scanout_latency_ms": 19.847200000000157
+        },
+        {
+          "dispatch_ms": 4.317699999999999,
+          "frame_seq": 34,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 7.3025,
+          "observed_ready_ms": 10.769400000000001,
+          "ready_ms": 7.3025,
+          "request_ms": 9367.0858,
+          "revision": 1,
+          "scanout_latency_ms": 19.888199999999415
+        },
+        {
+          "dispatch_ms": 0.6689,
+          "frame_seq": 36,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.6214,
+          "observed_ready_ms": 10.6961,
+          "ready_ms": 5.6214,
+          "request_ms": 9587.4004,
+          "revision": 1,
+          "scanout_latency_ms": 19.570799999999508
+        },
+        {
+          "dispatch_ms": 2.4069,
+          "frame_seq": 38,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 5.3362,
+          "observed_ready_ms": 11.1226,
+          "ready_ms": 5.3362,
+          "request_ms": 9807.138500000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.833999999998923
+        },
+        {
+          "dispatch_ms": 0.0853,
+          "frame_seq": 40,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.8311,
+          "observed_ready_ms": 10.0208,
+          "ready_ms": 3.8311,
+          "request_ms": 10027.2883,
+          "revision": 1,
+          "scanout_latency_ms": 19.68369999999959
+        },
+        {
+          "dispatch_ms": 3.5845,
+          "frame_seq": 42,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.9252,
+          "observed_ready_ms": 20.1588,
+          "ready_ms": 6.9252,
+          "request_ms": 10247.193,
+          "revision": 1,
+          "scanout_latency_ms": 29.77940000000126
+        },
+        {
+          "dispatch_ms": 0.7489,
+          "frame_seq": 44,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.7172,
+          "observed_ready_ms": 10.1036,
+          "ready_ms": 5.7172,
+          "request_ms": 10477.0246,
+          "revision": 1,
+          "scanout_latency_ms": 19.9416999999994
+        },
+        {
+          "dispatch_ms": 1.7464,
+          "frame_seq": 46,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 3.8601,
+          "observed_ready_ms": 11.7371,
+          "ready_ms": 3.8601,
+          "request_ms": 10687.579899999999,
+          "revision": 1,
+          "scanout_latency_ms": 19.38970000000154
+        },
+        {
+          "dispatch_ms": 0.0882,
+          "frame_seq": 48,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.6747,
+          "observed_ready_ms": 10.1837,
+          "ready_ms": 3.6747,
+          "request_ms": 10907.030799999999,
+          "revision": 1,
+          "scanout_latency_ms": 19.9283000000014
+        },
+        {
+          "dispatch_ms": 3.2323,
+          "frame_seq": 50,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 5.8053,
+          "observed_ready_ms": 10.4343,
+          "ready_ms": 5.8053,
+          "request_ms": 11117.2199,
+          "revision": 1,
+          "scanout_latency_ms": 19.741299999999683
+        },
+        {
+          "dispatch_ms": 0.8762000000000001,
+          "frame_seq": 52,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.9128,
+          "observed_ready_ms": 10.2713,
+          "ready_ms": 5.9128,
+          "request_ms": 11337.0183,
+          "revision": 1,
+          "scanout_latency_ms": 19.950200000001132
+        },
+        {
+          "dispatch_ms": 2.1716,
+          "frame_seq": 54,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.5722000000000005,
+          "observed_ready_ms": 10.4659,
+          "ready_ms": 4.5722000000000005,
+          "request_ms": 11557.0548,
+          "revision": 1,
+          "scanout_latency_ms": 19.904099999999744
+        },
+        {
+          "dispatch_ms": 0.0935,
+          "frame_seq": 56,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.9316000000000004,
+          "observed_ready_ms": 10.9225,
+          "ready_ms": 3.9316000000000004,
+          "request_ms": 11777.2212,
+          "revision": 1,
+          "scanout_latency_ms": 19.738399999998364
+        },
+        {
+          "dispatch_ms": 4.676200000000001,
+          "frame_seq": 58,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 7.8949,
+          "observed_ready_ms": 20.1299,
+          "ready_ms": 7.8949,
+          "request_ms": 11997.383899999999,
+          "revision": 1,
+          "scanout_latency_ms": 29.544799999999668
+        },
+        {
+          "dispatch_ms": 1.2087999999999999,
+          "frame_seq": 60,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 6.3853,
+          "observed_ready_ms": 10.3216,
+          "ready_ms": 6.3853,
+          "request_ms": 12227.1881,
+          "revision": 1,
+          "scanout_latency_ms": 19.781800000000658
+        },
+        {
+          "dispatch_ms": 2.4771,
+          "frame_seq": 62,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 5.5113,
+          "observed_ready_ms": 20.1859,
+          "ready_ms": 5.5113,
+          "request_ms": 12447.2534,
+          "revision": 1,
+          "scanout_latency_ms": 29.70770000000084
+        },
+        {
+          "dispatch_ms": 0.0885,
+          "frame_seq": 64,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.0790999999999995,
+          "observed_ready_ms": 9.8911,
+          "ready_ms": 4.0790999999999995,
+          "request_ms": 12677.335599999999,
+          "revision": 1,
+          "scanout_latency_ms": 19.6208000000006
+        },
+        {
+          "dispatch_ms": 4.207800000000001,
+          "frame_seq": 66,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 7.0157,
+          "observed_ready_ms": 19.845299999999998,
+          "ready_ms": 7.0157,
+          "request_ms": 12887.5044,
+          "revision": 1,
+          "scanout_latency_ms": 29.45089999999982
+        },
+        {
+          "dispatch_ms": 0.6123,
+          "frame_seq": 68,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.267499999999999,
+          "observed_ready_ms": 10.1206,
+          "ready_ms": 5.267499999999999,
+          "request_ms": 13117.4954,
+          "revision": 1,
+          "scanout_latency_ms": 19.468800000000556
+        },
+        {
+          "dispatch_ms": 2.0046999999999997,
+          "frame_seq": 70,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.4792,
+          "observed_ready_ms": 10.226600000000001,
+          "ready_ms": 4.4792,
+          "request_ms": 13337.1347,
+          "revision": 1,
+          "scanout_latency_ms": 19.823999999998705
+        },
+        {
+          "dispatch_ms": 0.0876,
+          "frame_seq": 72,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.7755,
+          "observed_ready_ms": 10.0831,
+          "ready_ms": 3.7755,
+          "request_ms": 13557.088600000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.861699999999473
+        },
+        {
+          "dispatch_ms": 3.4061999999999997,
+          "frame_seq": 74,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 5.8344,
+          "observed_ready_ms": 20.3077,
+          "ready_ms": 5.8344,
+          "request_ms": 13777.0868,
+          "revision": 1,
+          "scanout_latency_ms": 29.863500000001295
+        },
+        {
+          "dispatch_ms": 0.5551,
+          "frame_seq": 76,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.2992,
+          "observed_ready_ms": 10.109,
+          "ready_ms": 5.2992,
+          "request_ms": 14007.265,
+          "revision": 1,
+          "scanout_latency_ms": 19.693499999999403
+        },
+        {
+          "dispatch_ms": 2.2414,
+          "frame_seq": 78,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 5.4975,
+          "observed_ready_ms": 20.082,
+          "ready_ms": 5.4975,
+          "request_ms": 14227.3334,
+          "revision": 1,
+          "scanout_latency_ms": 29.621800000000803
+        }
+      ],
+      "sync_samples": [
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 80,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 2.6941,
+          "observed_ready_ms": 89.93990000000001,
+          "ready_ms": 89.93950000000001,
+          "request_ms": 14457.2757,
+          "revision": 2
+        },
+        {
+          "dispatch_ms": 0.0003,
+          "frame_seq": 89,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 84.5141,
+          "observed_ready_ms": 90.2422,
+          "ready_ms": 90.2419,
+          "request_ms": 14757.056,
+          "revision": 3
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 95,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.0375,
+          "observed_ready_ms": 89.8305,
+          "ready_ms": 89.8301,
+          "request_ms": 15047.417899999999,
+          "revision": 4
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 101,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.3877,
+          "observed_ready_ms": 90.082,
+          "ready_ms": 90.0814,
+          "request_ms": 15347.1795,
+          "revision": 5
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 107,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.3496,
+          "observed_ready_ms": 90.2454,
+          "ready_ms": 90.2451,
+          "request_ms": 15647.110100000002,
+          "revision": 6
+        },
+        {
+          "dispatch_ms": 0.0006,
+          "frame_seq": 113,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.2941,
+          "observed_ready_ms": 89.8539,
+          "ready_ms": 89.8536,
+          "request_ms": 15937.3475,
+          "revision": 7
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 119,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.34039999999999,
+          "observed_ready_ms": 90.0218,
+          "ready_ms": 90.0214,
+          "request_ms": 16227.2204,
+          "revision": 8
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 125,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.39059999999999,
+          "observed_ready_ms": 90.1046,
+          "ready_ms": 90.1043,
+          "request_ms": 16527.1467,
+          "revision": 9
+        }
+      ],
+      "frame_cpu_update_ms": {
+        "n": 97,
+        "p50": 2.7382999999999997,
+        "p95": 25.8333,
+        "max": 29.1785
+      },
+      "frame_cpu_encode_ms": {
+        "n": 97,
+        "p50": 0.5769999999999995,
+        "p95": 2.268399999999998,
+        "max": 7.6865
+      },
+      "memory": {
+        "appPrivateMiB": {
+          "n": 24,
+          "p50": 80.013671875,
+          "p95": 82.8359375,
+          "max": 82.8359375
+        },
+        "treePrivateMiB": {
+          "n": 24,
+          "p50": 463.791015625,
+          "p95": 493.359375,
+          "max": 496.0625
+        },
+        "treeWorkingMiB": {
+          "n": 24,
+          "p50": 638.267578125,
+          "p95": 650.9609375,
+          "max": 652.62109375
+        }
+      }
+    },
+    {
+      "cold_ready_ms": 3127.0915,
+      "renderer": {
+        "captures": 10,
+        "design": {
+          "captures": 9,
+          "controller_ready": true,
+          "last_dom_ms": 1.6999999955296516,
+          "loads": 9,
+          "navigations": 1,
+          "patches": 8
+        },
+        "live": {
+          "captures": 1,
+          "controller_ready": true,
+          "last_dom_ms": 2.299999997019768,
+          "loads": 9,
+          "navigations": 1,
+          "patches": 8
+        },
+        "loads": 18,
+        "navigations": 2,
+        "shared_environment": true
+      },
+      "warm_samples": [
+        {
+          "dispatch_ms": 0.0848,
+          "frame_seq": 24,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.6822,
+          "observed_ready_ms": 9.6792,
+          "ready_ms": 3.6822,
+          "request_ms": 8091.433200000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.474099999997634
+        },
+        {
+          "dispatch_ms": 4.348,
+          "frame_seq": 26,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.8342,
+          "observed_ready_ms": 10.193999999999999,
+          "ready_ms": 6.8342,
+          "request_ms": 8301.184,
+          "revision": 1,
+          "scanout_latency_ms": 19.72150000000147
+        },
+        {
+          "dispatch_ms": 0.6596,
+          "frame_seq": 28,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.4912,
+          "observed_ready_ms": 10.1219,
+          "ready_ms": 5.4912,
+          "request_ms": 8521.171600000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.732599999999366
+        },
+        {
+          "dispatch_ms": 2.1681999999999997,
+          "frame_seq": 30,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.738,
+          "observed_ready_ms": 10.168800000000001,
+          "ready_ms": 4.738,
+          "request_ms": 8741.2662,
+          "revision": 1,
+          "scanout_latency_ms": 19.63510000000133
+        },
+        {
+          "dispatch_ms": 0.09770000000000001,
+          "frame_seq": 32,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 3.7831,
+          "observed_ready_ms": 9.884799999999998,
+          "ready_ms": 3.7831,
+          "request_ms": 8961.2758,
+          "revision": 1,
+          "scanout_latency_ms": 19.620700000001307
+        },
+        {
+          "dispatch_ms": 7.931900000000001,
+          "frame_seq": 34,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 12.123800000000001,
+          "observed_ready_ms": 20.3287,
+          "ready_ms": 12.123800000000001,
+          "request_ms": 9181.0209,
+          "revision": 1,
+          "scanout_latency_ms": 29.88040000000001
+        },
+        {
+          "dispatch_ms": 1.1832,
+          "frame_seq": 36,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.1057999999999995,
+          "observed_ready_ms": 10.0187,
+          "ready_ms": 5.1057999999999995,
+          "request_ms": 9401.408399999998,
+          "revision": 1,
+          "scanout_latency_ms": 19.49330000000191
+        },
+        {
+          "dispatch_ms": 2.2163,
+          "frame_seq": 38,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 5.0822,
+          "observed_ready_ms": 10.4551,
+          "ready_ms": 5.0822,
+          "request_ms": 9621.096599999999,
+          "revision": 1,
+          "scanout_latency_ms": 19.803900000002614
+        },
+        {
+          "dispatch_ms": 0.1034,
+          "frame_seq": 40,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.0052,
+          "observed_ready_ms": 9.8569,
+          "ready_ms": 4.0052,
+          "request_ms": 9841.2868,
+          "revision": 1,
+          "scanout_latency_ms": 19.61779999999999
+        },
+        {
+          "dispatch_ms": 3.1905,
+          "frame_seq": 42,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 5.5625,
+          "observed_ready_ms": 20.1554,
+          "ready_ms": 5.5625,
+          "request_ms": 10061.115300000001,
+          "revision": 1,
+          "scanout_latency_ms": 29.787799999998242
+        },
+        {
+          "dispatch_ms": 0.8629,
+          "frame_seq": 44,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.8586,
+          "observed_ready_ms": 10.295399999999999,
+          "ready_ms": 5.8586,
+          "request_ms": 10291.159300000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.738899999998466
+        },
+        {
+          "dispatch_ms": 2.3202000000000003,
+          "frame_seq": 46,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.807600000000001,
+          "observed_ready_ms": 10.647200000000002,
+          "ready_ms": 4.807600000000001,
+          "request_ms": 10511.0034,
+          "revision": 1,
+          "scanout_latency_ms": 19.892000000001644
+        },
+        {
+          "dispatch_ms": 0.0849,
+          "frame_seq": 48,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.1108,
+          "observed_ready_ms": 10.021199999999999,
+          "ready_ms": 4.1108,
+          "request_ms": 10731.1543,
+          "revision": 1,
+          "scanout_latency_ms": 19.74279999999999
+        },
+        {
+          "dispatch_ms": 3.591,
+          "frame_seq": 50,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.7701,
+          "observed_ready_ms": 20.446700000000003,
+          "ready_ms": 6.7701,
+          "request_ms": 10941.2016,
+          "revision": 1,
+          "scanout_latency_ms": 29.693999999999505
+        },
+        {
+          "dispatch_ms": 1.0713000000000001,
+          "frame_seq": 52,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.816199999999999,
+          "observed_ready_ms": 10.1532,
+          "ready_ms": 5.816199999999999,
+          "request_ms": 11171.085500000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.8203999999987
+        },
+        {
+          "dispatch_ms": 1.9346999999999999,
+          "frame_seq": 54,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.7751,
+          "observed_ready_ms": 11.748800000000001,
+          "ready_ms": 4.7751,
+          "request_ms": 11391.0385,
+          "revision": 1,
+          "scanout_latency_ms": 19.854299999999057
+        },
+        {
+          "dispatch_ms": 0.1133,
+          "frame_seq": 56,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.5208,
+          "observed_ready_ms": 10.4036,
+          "ready_ms": 4.5208,
+          "request_ms": 11611.0444,
+          "revision": 1,
+          "scanout_latency_ms": 19.84979999999996
+        },
+        {
+          "dispatch_ms": 3.4123,
+          "frame_seq": 58,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.397500000000001,
+          "observed_ready_ms": 20.273699999999998,
+          "ready_ms": 6.397500000000001,
+          "request_ms": 11831.1208,
+          "revision": 1,
+          "scanout_latency_ms": 29.77599999999984
+        },
+        {
+          "dispatch_ms": 0.8141999999999999,
+          "frame_seq": 60,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.2855,
+          "observed_ready_ms": 10.1846,
+          "ready_ms": 5.2855,
+          "request_ms": 12061.0591,
+          "revision": 1,
+          "scanout_latency_ms": 19.836999999999534
+        },
+        {
+          "dispatch_ms": 2.9627999999999997,
+          "frame_seq": 62,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 6.2463,
+          "observed_ready_ms": 19.956000000000003,
+          "ready_ms": 6.2463,
+          "request_ms": 12271.4623,
+          "revision": 1,
+          "scanout_latency_ms": 29.43029999999999
+        },
+        {
+          "dispatch_ms": 0.104,
+          "frame_seq": 64,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 4.5321,
+          "observed_ready_ms": 10.196,
+          "ready_ms": 4.5321,
+          "request_ms": 12500.982600000001,
+          "revision": 1,
+          "scanout_latency_ms": 19.895699999999124
+        },
+        {
+          "dispatch_ms": 4.3181,
+          "frame_seq": 66,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 7.4409,
+          "observed_ready_ms": 20.178600000000003,
+          "ready_ms": 7.4409,
+          "request_ms": 12711.1948,
+          "revision": 1,
+          "scanout_latency_ms": 29.69709999999941
+        },
+        {
+          "dispatch_ms": 1.2187000000000001,
+          "frame_seq": 68,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 6.6536,
+          "observed_ready_ms": 9.7699,
+          "ready_ms": 6.6536,
+          "request_ms": 12941.3538,
+          "revision": 1,
+          "scanout_latency_ms": 19.535299999997733
+        },
+        {
+          "dispatch_ms": 2.5128,
+          "frame_seq": 70,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 5.4155,
+          "observed_ready_ms": 20.1034,
+          "ready_ms": 5.4155,
+          "request_ms": 13151.2195,
+          "revision": 1,
+          "scanout_latency_ms": 29.670100000001185
+        },
+        {
+          "dispatch_ms": 0.10629999999999999,
+          "frame_seq": 72,
+          "kind": "switch",
+          "mode": "Split",
+          "native_frame_ms": 5.2886,
+          "observed_ready_ms": 10.0232,
+          "ready_ms": 5.2886,
+          "request_ms": 13381.1232,
+          "revision": 1,
+          "scanout_latency_ms": 19.767799999999625
+        },
+        {
+          "dispatch_ms": 3.6586000000000003,
+          "frame_seq": 74,
+          "kind": "switch",
+          "mode": "Live",
+          "native_frame_ms": 6.3983,
+          "observed_ready_ms": 20.2547,
+          "ready_ms": 6.3983,
+          "request_ms": 13601.0855,
+          "revision": 1,
+          "scanout_latency_ms": 29.800600000000486
+        },
+        {
+          "dispatch_ms": 0.8065,
+          "frame_seq": 76,
+          "kind": "switch",
+          "mode": "Code",
+          "native_frame_ms": 5.14,
+          "observed_ready_ms": 10.1338,
+          "ready_ms": 5.14,
+          "request_ms": 13831.0587,
+          "revision": 1,
+          "scanout_latency_ms": 19.836299999999028
+        },
+        {
+          "dispatch_ms": 1.6717,
+          "frame_seq": 78,
+          "kind": "switch",
+          "mode": "Design",
+          "native_frame_ms": 4.8668000000000005,
+          "observed_ready_ms": 10.4303,
+          "ready_ms": 4.8668000000000005,
+          "request_ms": 14050.9961,
+          "revision": 1,
+          "scanout_latency_ms": 19.895399999999427
+        }
+      ],
+      "sync_samples": [
+        {
+          "dispatch_ms": 0.0006,
+          "frame_seq": 80,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 2.5583,
+          "observed_ready_ms": 89.97529999999999,
+          "ready_ms": 89.97489999999999,
+          "request_ms": 14271.3161,
+          "revision": 2
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 89,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.49080000000001,
+          "observed_ready_ms": 90.1926,
+          "ready_ms": 90.1922,
+          "request_ms": 14570.9855,
+          "revision": 3
+        },
+        {
+          "dispatch_ms": 0.0005,
+          "frame_seq": 95,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.57589999999999,
+          "observed_ready_ms": 90.2825,
+          "ready_ms": 90.2821,
+          "request_ms": 14871.0064,
+          "revision": 4
+        },
+        {
+          "dispatch_ms": 0.0003,
+          "frame_seq": 101,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.27130000000001,
+          "observed_ready_ms": 90.1091,
+          "ready_ms": 90.1088,
+          "request_ms": 15171.063699999999,
+          "revision": 5
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 107,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.6238,
+          "observed_ready_ms": 90.5295,
+          "ready_ms": 90.5291,
+          "request_ms": 15471.073,
+          "revision": 6
+        },
+        {
+          "dispatch_ms": 0.00039999999999999996,
+          "frame_seq": 113,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.4054,
+          "observed_ready_ms": 90.0824,
+          "ready_ms": 90.0821,
+          "request_ms": 15771.0629,
+          "revision": 7
+        },
+        {
+          "dispatch_ms": 0.0005,
+          "frame_seq": 119,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.2059,
+          "observed_ready_ms": 90.218,
+          "ready_ms": 90.2177,
+          "request_ms": 16070.950100000002,
+          "revision": 8
+        },
+        {
+          "dispatch_ms": 0.0003,
+          "frame_seq": 125,
+          "kind": "source_sync",
+          "mode": "Design",
+          "native_frame_ms": 83.4384,
+          "observed_ready_ms": 89.92,
+          "ready_ms": 89.9196,
+          "request_ms": 16361.285500000002,
+          "revision": 9
+        }
+      ],
+      "frame_cpu_update_ms": {
+        "n": 97,
+        "p50": 2.7560000000000002,
+        "p95": 25.1433,
+        "max": 27.2393
+      },
+      "frame_cpu_encode_ms": {
+        "n": 97,
+        "p50": 0.595,
+        "p95": 2.1271,
+        "max": 5.4680000000000035
+      },
+      "memory": {
+        "appPrivateMiB": {
+          "n": 24,
+          "p50": 79.513671875,
+          "p95": 82,
+          "max": 82.234375
+        },
+        "treePrivateMiB": {
+          "n": 24,
+          "p50": 463.765625,
+          "p95": 497.12890625,
+          "max": 500.05859375
+        },
+        "treeWorkingMiB": {
+          "n": 24,
+          "p50": 631.0625,
+          "p95": 643.53515625,
+          "max": 648.5234375
+        }
+      }
+    }
+  ]
+}

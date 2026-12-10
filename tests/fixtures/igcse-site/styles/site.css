@@ -1,0 +1,24 @@
+/* Original fixture: independently authored for Webryft's website workflow tests. */
+:root { color-scheme: light; font-family: "Segoe UI", sans-serif; color: #153c43; background: #fafbf8; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header, main, footer { max-width: 1080px; margin: auto; padding: 26px 44px; }
+header { display: flex; justify-content: space-between; border-bottom: 1px solid #dce4df; gap: 16px; }
+a { color: #24685e; text-underline-offset: 4px; }
+.brand { font-weight: 750; text-decoration: none; letter-spacing: 2px; font-size: 13px; }
+nav { display: flex; gap: 22px; font-size: 12px; }
+main { padding-top: 48px; }
+.eyebrow { font-size: 10px; letter-spacing: 2.4px; font-weight: 700; color: #42736b; }
+h1 { font-family: Georgia, serif; font-size: clamp(30px, 4.5vw, 56px); font-weight: 400; line-height: 1.1; max-width: 680px; margin: 18px 0; }
+.intro { font-size: 15px; line-height: 1.8; max-width: 650px; color: #58716e; }
+.coast { display: block; width: 100%; height: auto; margin: 28px 0 36px; border-radius: 3px; }
+h2 { font-family: Georgia, serif; font-size: 27px; font-weight: 400; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+caption { text-align: left; padding: 0 0 12px; color: #58716e; }
+th, td { border: 1px solid #d5e0da; padding: 13px 16px; text-align: left; }
+th { background: #edf2ed; font-weight: 600; }
+ul { font-size: 13px; line-height: 2; padding-left: 18px; }
+section { margin-bottom: 36px; }
+video { max-width: 100%; }
+footer { border-top: 1px solid #dce4df; font-size: 11px; color: #58716e; display: flex; justify-content: space-between; }
+@media (max-width: 550px) { header, main, footer { padding-left: 22px; padding-right: 22px; } nav { gap: 12px; } }

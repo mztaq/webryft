@@ -1,0 +1,1432 @@
+{
+  "base_commit": "3314116ab2ef9d0841234e57b8906d22a1d0215b",
+  "working_tree_dirty": true,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "reference_revisions": {
+    "libgit2": "e1f4f33c29eac69132029628dffed357de155cad",
+    "lightningcss": "6c0df7c432e27c7b0109492936a5798b6f30fde7",
+    "memchr": "9a179612d1a534ccd33546b9b21b44cc4ab3dfa6",
+    "mimalloc": "a959ed113802407dfc01bc6a53a5a60fc6ec6f54",
+    "rayon": "599425d4a4c64714632817f48496dbc53f656a90",
+    "ripgrep": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+    "ropey": "1992665990964e5eee68a42a1aed2bd7abcfda87",
+    "simdutf": "a0b2c78a96d24bad3e4aafae64cea4a4d17ab4f2",
+    "tree-sitter": "b94bb13bf7aa7e910d92561ca4b784f26e644839"
+  },
+  "idle_run_scope": "Final native runs enumerate PID-scoped visible Webryft windows and check non-minimized bounds during each interval. Earlier windowPresented flags assumed presentation after initial setup. Diagnostic runs include instrumentation or rejected callback/GPU-startup experiments. Sample files saved before a cleanup failure do not mean the complete run passed.",
+  "completed_final_native_corpus": "native/corpus-lazy-native-summary.json: 20 completed workloads; failed visibility attempts excluded. First valid retries were used, never selected by latency.",
+  "completed_final_idle_runs": [
+    "engineering-final-native-code-retry1/Code.json",
+    "engineering-final-native-design-retry1/Design.json",
+    "engineering-final-native-split-retry2/Split.json",
+    "engineering-final-native-live-retry2/Live.json",
+    "engineering-final-native-css-finish-retry2/Code.json"
+  ],
+  "idle_cleanup_failures": {
+    "engineering-final-visible-site": "Stopped after Split: owned window close timeout; earlier samples assumed visibility.",
+    "engineering-final-lazy-css": "Samples saved; owned window close timeout; interval visibility was not verified.",
+    "engineering-final-verified-css": "Interval visibility verified and samples saved; owned window close timeout.",
+    "engineering-final-systemclose-css": "Interval visibility verified and samples saved; owned window close timeout.",
+    "engineering-final-close-trace-css": "Aborted before sampling because final bounds changed. Close diagnostics reported a clean close decision and completed shutdown."
+  },
+  "native_corpus_interruption": {
+    "engineering-lazy-html-1048576": "Harness rejected a hidden/minimized owned window. This run is excluded from completed percentiles; eight earlier post-fill workloads completed with visibility validation."
+  },
+  "source_files_lf_normalized": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256_lf": "112ba0c5046e557ad3cda3c06038fa9191dc96ed7a4c30154f64d33a55fb2a30"
+    },
+    {
+      "path": ".github/workflows/rune-preview.yml",
+      "sha256_lf": "f504dd103fbb2aebf5751f76a9d0023a2c79b9957f493faff551282c5e0d25a6"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256_lf": "53847cc6559a1af7794c7c8d0591a0b5924446e8e59d6b8d1153fd68958e2cae"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256_lf": "28cecb8f3f17ea47bb9e16d6663730e6befcb0c9ba298d3e7d50f3d28be19a05"
+    },
+    {
+      "path": "crates/websmith-app/Cargo.toml",
+      "sha256_lf": "a91403db441eba41c266cbd9fd7922d640594b5e29cddb10ad4217ec33545494"
+    },
+    {
+      "path": "crates/websmith-app/src/capture.rs",
+      "sha256_lf": "3c3f6cfc435b35c041e2d24cf761966faa9b4a5c4cd9180ce4b7a2ae0aeac155"
+    },
+    {
+      "path": "crates/websmith-app/src/home.rs",
+      "sha256_lf": "e9724ec6b8f11686429da006ce1b26b12374868edd78315092a3dc059a95558d"
+    },
+    {
+      "path": "crates/websmith-app/src/icons.rs",
+      "sha256_lf": "0fccc4e7f0811d5673955ad63efe7da5b3bc58f88147050aba2ea31e8c406699"
+    },
+    {
+      "path": "crates/websmith-app/src/main.rs",
+      "sha256_lf": "dc1ce0396a7257efc1cce44cf5addfea8f937c81937aa9720d818513dbe87458"
+    },
+    {
+      "path": "crates/websmith-app/src/storage.rs",
+      "sha256_lf": "2bddf7ea4ed5cf88fc453f2cbef15c08730b2f5cbf68d0ef820aacf2b3ba2294"
+    },
+    {
+      "path": "crates/websmith-code/Cargo.toml",
+      "sha256_lf": "36715295521e0d66918b0dc82436439a704d16eafe55a68efc63e60c472095ff"
+    },
+    {
+      "path": "crates/websmith-code/src/lib.rs",
+      "sha256_lf": "74a944fccdf362764b189a624c4bf4224423cc83e0182315fe9fdb20b314904d"
+    },
+    {
+      "path": "crates/websmith-core/Cargo.toml",
+      "sha256_lf": "95c132638733b54c3bbd4c524ae8e67d924a2e1dd3ed27cb3afa108ac3688721"
+    },
+    {
+      "path": "crates/websmith-core/src/lib.rs",
+      "sha256_lf": "71a6d791d85a3969ee7459619a448cb9dd63a215d0bb871427efb930d4c54da8"
+    },
+    {
+      "path": "crates/websmith-core/src/local.rs",
+      "sha256_lf": "981973061e8e87fceabffa3a4ed8495105365fcecee0042db0be84f0e27fbcaf"
+    },
+    {
+      "path": "crates/websmith-core/src/saving.rs",
+      "sha256_lf": "60f8d4a944a9b31c5287d26d45dbde7ec44e044256dd4fe0a440af5614ef6eb7"
+    },
+    {
+      "path": "crates/websmith-core/src/text.rs",
+      "sha256_lf": "4b7f43919d84b4aaa6917da06f6a2471e6dcf34e1afa6b8f2bc6fd7dd6f73262"
+    },
+    {
+      "path": "crates/websmith-css/Cargo.toml",
+      "sha256_lf": "fdc7b6fca4b829599860ad497bc8a616164033af60bcde0b5bfbe5d459009851"
+    },
+    {
+      "path": "crates/websmith-css/src/lib.rs",
+      "sha256_lf": "1f434286329b6a4374fa0650bed838d1a612ed883e1b10cd0b802dcf04f2a144"
+    },
+    {
+      "path": "crates/websmith-designer/Cargo.toml",
+      "sha256_lf": "3308c78ee6354e575dc109e5a36dc54e5cadfec85cfc751c4aa1b5c853873040"
+    },
+    {
+      "path": "crates/websmith-designer/src/lib.rs",
+      "sha256_lf": "4126c64eb0c20517d555e349520ee080baa4351985b51ca54ca7e376f4d7e396"
+    },
+    {
+      "path": "crates/websmith-extensions/Cargo.toml",
+      "sha256_lf": "b724e58be040e9f13e81ce91d51ffa089d51735cb5821e4c705192ea27955f46"
+    },
+    {
+      "path": "crates/websmith-extensions/src/lib.rs",
+      "sha256_lf": "175f1b9b47dbf15a4d2a8d149decabaad4cd9379df5056d355122393b91ee84d"
+    },
+    {
+      "path": "crates/websmith-git/Cargo.toml",
+      "sha256_lf": "f316c45e2cffb135c2823cf44bb93adc937012d2493515796550a891be5e6cfb"
+    },
+    {
+      "path": "crates/websmith-git/src/lib.rs",
+      "sha256_lf": "c6a89cbbe7cb17f7153b995131fef170edfe6c2ef8c7137ff92319f202f99442"
+    },
+    {
+      "path": "crates/websmith-html/Cargo.toml",
+      "sha256_lf": "4847035bf4cbf8f6596eabe1ae7c6c7a67ff31634198ee8300f315849fc4daac"
+    },
+    {
+      "path": "crates/websmith-html/src/incremental.rs",
+      "sha256_lf": "a1545f6b98108e99ec947c99d6e0ee865b7134cf061b2d3a5aa2fa4c09074ecb"
+    },
+    {
+      "path": "crates/websmith-html/src/lib.rs",
+      "sha256_lf": "6cda868b6508256a4f5b5b1f520fc367f02491ae81b8755345eb460bef91ec96"
+    },
+    {
+      "path": "crates/websmith-native/Cargo.toml",
+      "sha256_lf": "38f2f290049fb6fe9b66d49a2a5e1f46abb69ee04605b460339edb9f962c56a2"
+    },
+    {
+      "path": "crates/websmith-native/build.rs",
+      "sha256_lf": "a2538e24050ed255c91854ae5bd4945c1bbe8d1ce6d4f709bdfba8bf6a52fb87"
+    },
+    {
+      "path": "crates/websmith-native/native/file_stream.cpp",
+      "sha256_lf": "c562d6870ae4dd73f1b1a902827310980618d9f688a498fce1211eee44b39b76"
+    },
+    {
+      "path": "crates/websmith-native/native/span_avx2.cpp",
+      "sha256_lf": "4d863b9717e706cc56d3775c400b8113b1101ce915d9643d8f8723f688fd889d"
+    },
+    {
+      "path": "crates/websmith-native/native/span_compare.cpp",
+      "sha256_lf": "214ce8456ddd0caf02c94ae2b5e99249344a863c64cd1a8155c013353943fb05"
+    },
+    {
+      "path": "crates/websmith-native/src/ffi.rs",
+      "sha256_lf": "40a83ea775293c0fecddbf3635a6471ffe49962ecfd84a3dc94aabfeb8d5ef4a"
+    },
+    {
+      "path": "crates/websmith-native/src/lib.rs",
+      "sha256_lf": "34abd54bd249ce210db8e53d8b3249212744d5140d1d3d373c24e1d7ca86da4f"
+    },
+    {
+      "path": "crates/websmith-native/src/stream_tests.rs",
+      "sha256_lf": "d807a79c2833e021ec89318616bc88c9bc60e9ca3785951069a6f5c0501b9b22"
+    },
+    {
+      "path": "crates/websmith-publish/Cargo.toml",
+      "sha256_lf": "186181c26794ba47f0f82bd79a2bbb5fef50799dcdd917ce26199d1b7509903a"
+    },
+    {
+      "path": "crates/websmith-publish/src/lib.rs",
+      "sha256_lf": "540e0ac1c0aaa2e1640d6af8d9e907a75f949e5c4ca21b2399c7736a741490dc"
+    },
+    {
+      "path": "crates/websmith-renderer/Cargo.toml",
+      "sha256_lf": "66063e0bf38dd1e93a3580aad596432a10937934d5fb272099c7c554eaa88d4e"
+    },
+    {
+      "path": "crates/websmith-renderer/src/assets.rs",
+      "sha256_lf": "f80ed91794c05657a621479cb4f975ea6639090c2922c2026de95f04997a5c9e"
+    },
+    {
+      "path": "crates/websmith-renderer/src/bridge.js",
+      "sha256_lf": "405ee18be3ccdfe36bd1c2d356b81dbd3e3b10767b5e713d408515033c26a148"
+    },
+    {
+      "path": "crates/websmith-renderer/src/incremental.js",
+      "sha256_lf": "239b5ca9c228465999f1de9964ccef998321ac53416be5d0e558728c5dd01221"
+    },
+    {
+      "path": "crates/websmith-renderer/src/lib.rs",
+      "sha256_lf": "492b7d1f6552933dda85739edaaf416a0520b333861678a65693e71b467cf3ed"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native.rs",
+      "sha256_lf": "e8340ee3590aba37e7529c3828e2a6d35e6ae3992a63ab1f53b2a7d9a26f583f"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native/environment.rs",
+      "sha256_lf": "98b36282c5f288bd100035dbc8eaca6768bca6cb1127aafa92492c3b59c9c349"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native/incremental.rs",
+      "sha256_lf": "0d1b59cea096c9148e91011fdb4509a5d82dabdfb8e6bf74c88101cd54ecbea0"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native/presentation.rs",
+      "sha256_lf": "c237f94050e121f5da141338e5c73d178dd8726614da5301af56ee41e366002e"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native/resources.rs",
+      "sha256_lf": "031b1cd9dfb8a81ec6a3f0ebc15542e34efc4a3fb40ca89e3a22b35bcd4c56c1"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native/surfaces.rs",
+      "sha256_lf": "8e1a0b9c3fe102d7466fa70bcaa15961a1486192237e270501dae345996e4a58"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native/telemetry.rs",
+      "sha256_lf": "d35a8e87ed687a7c9c741f90b5648265841a4dd078061e7deaba8cafae932c73"
+    },
+    {
+      "path": "crates/websmith-renderer/src/native/tests.rs",
+      "sha256_lf": "134702ae386bfc1ea89ebb940f0cd1890003e1371e26c318c3183051030e4232"
+    },
+    {
+      "path": "crates/websmith-renderer/src/semantics.rs",
+      "sha256_lf": "39192b75e413acbeec778eb790666e9ec352fba11ae42fa697e75802ba4b8739"
+    },
+    {
+      "path": "crates/websmith-settings/Cargo.toml",
+      "sha256_lf": "61a182613c47aaa7424de38c889b72e292bb179be00744eb290ebcbdb6d17373"
+    },
+    {
+      "path": "crates/websmith-settings/src/lib.rs",
+      "sha256_lf": "47acb5c21319c74e32e18a7b299d35b24fe9662682740b667bf0d75f75ca3929"
+    },
+    {
+      "path": "crates/websmith-site/Cargo.toml",
+      "sha256_lf": "9a40b97b57b8c88133c71c9358ebc4e62feaf9a3c50926a6312b86d72434d8c2"
+    },
+    {
+      "path": "crates/websmith-site/src/lib.rs",
+      "sha256_lf": "13c409341c45a77a0244ba277107aa480c954ada554f733ec2b47d5432087583"
+    },
+    {
+      "path": "crates/websmith-ui/Cargo.toml",
+      "sha256_lf": "8f18fb7fda6071c44b55e30f055114eefc0e0dd1f30df11351f81f914c00131f"
+    },
+    {
+      "path": "crates/websmith-ui/src/formats.rs",
+      "sha256_lf": "70e0cfd75704183b90ace41f8da0444f603d88fd1c5d95bf0170572b5b4fc35f"
+    },
+    {
+      "path": "crates/websmith-ui/src/lib.rs",
+      "sha256_lf": "d34d27187e4eaaf788ab0f4834f4d386dc6b40175841bc1e6e95231120a28d1f"
+    },
+    {
+      "path": "crates/websmith-validation/Cargo.toml",
+      "sha256_lf": "90d39648a669d86639d03c3acdb20f1419600e9158937634037f713f91a6f4a4"
+    },
+    {
+      "path": "crates/websmith-validation/src/lib.rs",
+      "sha256_lf": "333e59d2e98a07a7f672f1b6c0f368afacc1ffa150b0fe025913aed8cc11b4d1"
+    },
+    {
+      "path": "experimental/performance/Cargo.lock",
+      "sha256_lf": "fbe8874ba58c53f0b5c7e9c388ef2b8030c9d0d2542838b08d50e49ab6e74e10"
+    },
+    {
+      "path": "experimental/performance/Cargo.toml",
+      "sha256_lf": "55de23b951aafcfc40e4d76a469cec2e6081ebcb22c5d0079ffdb9fad7d53907"
+    },
+    {
+      "path": "experimental/performance/src/allocations.rs",
+      "sha256_lf": "39bb9291beda619f2b4d227a75c4609a140495c6db6fda371c88f11620bf1133"
+    },
+    {
+      "path": "experimental/performance/src/libraries.rs",
+      "sha256_lf": "f19e3fff6e524a282fe2e86f08be1bdd00ca842595b9a3823f22c75212b147b2"
+    },
+    {
+      "path": "experimental/performance/src/main.rs",
+      "sha256_lf": "ba7495be398dc8999bf5ecb1064495d99b4bec54941c5e06d72eea6f25b93a3e"
+    },
+    {
+      "path": "experimental/performance/src/streams.rs",
+      "sha256_lf": "34eab8ce03861aa82a2620d2629121cffe6d9b33b08cead170cbeee2fc46d3c1"
+    },
+    {
+      "path": "experimental/rune/Cargo.lock",
+      "sha256_lf": "71a95ff3706f35c67e037d169409b6e05e69d77dd3f1902d38cb82076c53cdb0"
+    },
+    {
+      "path": "experimental/rune/Cargo.toml",
+      "sha256_lf": "13ea57d6bd4707eb1e5c1770332e17aad27703c4c04d553561f6feb12faea176"
+    },
+    {
+      "path": "experimental/rune/src/authoring.rs",
+      "sha256_lf": "498df316cd551edf8e20068cff80925e9f1f2d6266b6c6efc62aaa48737a0568"
+    },
+    {
+      "path": "experimental/rune/src/capture.rs",
+      "sha256_lf": "a7ef73d4017aefa3d37e64d56248f208bc1fd6b006422405e64218665145a891"
+    },
+    {
+      "path": "experimental/rune/src/commands.rs",
+      "sha256_lf": "49732adbbcfdffcd396bfc84fa728a65db3b0738ec4590b21934be40f25f15a2"
+    },
+    {
+      "path": "experimental/rune/src/discord.rs",
+      "sha256_lf": "66db10278a5b6b07a20424e2caa8928e8643ef733c47e98ce52268a9fbc40d68"
+    },
+    {
+      "path": "experimental/rune/src/discord/tests.rs",
+      "sha256_lf": "5583647b55070e5805183d1aef21e41c31eb0b5b7f99d50d83760af7daf0fc42"
+    },
+    {
+      "path": "experimental/rune/src/discord/transport.rs",
+      "sha256_lf": "9f4532307f5a3525b7d7fa741cf5cb2401f3be93391c76ab4379d80f17b1d5d1"
+    },
+    {
+      "path": "experimental/rune/src/discord/transport/tests.rs",
+      "sha256_lf": "0a7491ff7b72252029b3e1e1a62757c69fd36aa2b6c4c39dde4694ebf569417b"
+    },
+    {
+      "path": "experimental/rune/src/formatting.rs",
+      "sha256_lf": "a52a0e6c1ed2e88de5f71c0bfd7ae852c167b5eb221b298dd7e1e59216fce7ca"
+    },
+    {
+      "path": "experimental/rune/src/icons.rs",
+      "sha256_lf": "812b166da613e7c878808346e1c88b9d014d864f02d28cc6c721677493570966"
+    },
+    {
+      "path": "experimental/rune/src/insertion.rs",
+      "sha256_lf": "d873625c1607c1342972e6955d94822483e41d1abf96a48cf3c032f4345b688f"
+    },
+    {
+      "path": "experimental/rune/src/main.rs",
+      "sha256_lf": "c4e71e96a5986bc4d083211bbd4bc446d5fe9b703676f9dd6dc03c08ae711cce"
+    },
+    {
+      "path": "experimental/rune/src/performance.rs",
+      "sha256_lf": "55747b5b774d3644604bd6a169da08ebcbb7a2818cfa0f96fe893636c582cb87"
+    },
+    {
+      "path": "experimental/rune/src/preview.rs",
+      "sha256_lf": "915301b7123006bc522476c0d538ab8b6346fa038c90d66c09255a6af534e2d0"
+    },
+    {
+      "path": "experimental/rune/src/preview/tests.rs",
+      "sha256_lf": "3fcbd4b88f35a5aa5e510a7e54d0b75a00725a9cc18ae66690efe1c17bed58e0"
+    },
+    {
+      "path": "experimental/rune/src/recovery.rs",
+      "sha256_lf": "e48af706d9c7bb053806429ff898a6096fe2b70d85322b263e1c55d6b7a261a9"
+    },
+    {
+      "path": "experimental/rune/src/recovery/worker.rs",
+      "sha256_lf": "b807fe4ddfd220e05f81cf479e5d7981afe08470e78ce78f03fca959221b6bf2"
+    },
+    {
+      "path": "experimental/rune/src/session.rs",
+      "sha256_lf": "6df3edd7d13e959d96d0f82b345a39082f46e922dbde07418d3259c94c7a0978"
+    },
+    {
+      "path": "experimental/rune/src/state.rs",
+      "sha256_lf": "c37ed0ac96c8d24d5192898731bfc4430150a3b10bcff587e2afcc610e35be51"
+    },
+    {
+      "path": "experimental/rune/src/synchronization.rs",
+      "sha256_lf": "1259582606dd85b3d7980a861037fde54888349cab98cb1bf7a0675341967d75"
+    },
+    {
+      "path": "experimental/rune/src/tests.rs",
+      "sha256_lf": "7635f33b904292409a92eaee456056cd9026eccc4a58739052bd6d54a9436eda"
+    },
+    {
+      "path": "experimental/rune/src/theme.rs",
+      "sha256_lf": "e3d5aef32cf24648af5ea92d88649f23eb99b2db325d5da6a90b7ef2ca8231dd"
+    },
+    {
+      "path": "experimental/rune/src/workspace.rs",
+      "sha256_lf": "cf0a9b5d7948c4f950342b4c95614e80f91bdd3746b9584d52f836f0d267f152"
+    },
+    {
+      "path": "scripts/benchmark-blitz.py",
+      "sha256_lf": "6c0d43b4f634f990dcec504dd391a59c306b5e47874a052fb3fa54cbcccd7ae4"
+    },
+    {
+      "path": "scripts/benchmark-engines.py",
+      "sha256_lf": "af87eca704a77484681fe5629c71dbc5d11e4d652d662e87fc871700bb39e03e"
+    },
+    {
+      "path": "scripts/capture-engine.ps1",
+      "sha256_lf": "5fdabc4bb817930ba9431cb6e4814db49115451475e58b0c1bff25f5f5c48c98"
+    },
+    {
+      "path": "scripts/generate-performance-fixtures.py",
+      "sha256_lf": "ea3e8714dbfa8a970664c00e75d3a49148ef60e9a243c2486a1c80e22f15552e"
+    },
+    {
+      "path": "scripts/measure-retained-idle.ps1",
+      "sha256_lf": "9a66d84b99d1416cdec000a6609d82d6909a28355ce843b728ce9ae86081e7f7"
+    },
+    {
+      "path": "scripts/measure-rune.ps1",
+      "sha256_lf": "158ffc902f8a4f8168739d654b7f70b9e2bc5a9a79cfdbab02355541f207416d"
+    },
+    {
+      "path": "scripts/prepare-rune.py",
+      "sha256_lf": "953d4c46dfb89b8211ecdf8b0481a90491d2f6ca07fa28f7c9a372d1c75689cf"
+    },
+    {
+      "path": "scripts/profile-compiler.ps1",
+      "sha256_lf": "3ff59494f330c996cd6f57df629c7360cea04923ac9353a4a85aff9774af3588"
+    },
+    {
+      "path": "scripts/profile-corpus.ps1",
+      "sha256_lf": "f06725ff4e90927001d0ae22fd6fb5f6e4bf22fab21a36f3b35939ea451971ad"
+    },
+    {
+      "path": "scripts/profile-idle.ps1",
+      "sha256_lf": "010e5a87bde9cde3dd355bca1ecfc53dad4c77ada4dab4f4a0259b8866c60cd1"
+    },
+    {
+      "path": "scripts/profile-views.ps1",
+      "sha256_lf": "d126ec114187e6f9b4bf6c99f23f6e48224efbde29c4ce18e627fa46f64f2998"
+    },
+    {
+      "path": "scripts/summarize-views.py",
+      "sha256_lf": "ae340e0c9cc88ce4130cca352643cd762d1579c56b289023bc980cd0c1625769"
+    },
+    {
+      "path": "scripts/verify-authoring.ps1",
+      "sha256_lf": "45a220a931265ccfd6b1feb0d2da251854561db8a20f0dc76f9a5328242d1926"
+    },
+    {
+      "path": "scripts/verify-chrome.ps1",
+      "sha256_lf": "0883ce2f7031281ada4fb9eabf57b584d74023f8f72fd39de502858aee11d66c"
+    },
+    {
+      "path": "scripts/verify-rune.ps1",
+      "sha256_lf": "3315af4cb580af70c61592ab70f38c20d86a65fc69760c9b711abd22de6ecac4"
+    }
+  ],
+  "exported": [
+    {
+      "path": "source/baseline-core.json",
+      "sha256": "e93c5dd35899a5afeddb9dd3b7aae41e00dc5544a525ff0638eb5a04623e9731"
+    },
+    {
+      "path": "source/linear-shared-core.json",
+      "sha256": "32fa17f30b5eb2948605d3ddd26d344f996abf00f3112745ac7e2826fd0472e5"
+    },
+    {
+      "path": "source/paired-final.json",
+      "sha256": "3ef6505016239f30802aa0a2ab5788ab3da863fe317f82ae14d5ef2deffc3de5"
+    },
+    {
+      "path": "source/libraries.json",
+      "sha256": "7a9b1b61cc8881361eeb8079bb55b541ab8920a8cb9d475897d2e74c2e0d712b"
+    },
+    {
+      "path": "source/streams.json",
+      "sha256": "8c3b0a2af851a8ad5a115f1b68f6604afb393fc31a30fc87c2b1c6fec347efe0"
+    },
+    {
+      "path": "source/webview-large.json",
+      "sha256": "166569be0a08e9cd5dbe76ee860fc1a300f88b91457e1dc436550f704e6a0adb"
+    },
+    {
+      "path": "native/corpus-summary.json",
+      "sha256": "58a266b607959a82f1848e77d3c0aa4d629cd939d9c13cf3b34f96da714fd0f8"
+    },
+    {
+      "path": "native/corpus-retained-summary.json",
+      "sha256": "808ef0fe85170582d264e0ef677741fd5d34ee0b839c60fec9d4242313f1de37"
+    },
+    {
+      "path": "native/corpus-release-summary.json",
+      "sha256": "85ff6d0a4f8648521bc3f2990ec286f56eaffa6103066fc6b3f860d70f78785e"
+    },
+    {
+      "path": "native/corpus-lazy-summary.json",
+      "sha256": "7d21bc2b04279259fb6aa7cc4f17b1a931434e0d804a790f36baf90faa468300"
+    },
+    {
+      "path": "native/corpus-lazy-native-summary.json",
+      "sha256": "0d101a3a34a135ad0e55ac466b4c0a7d525cf7d4293ede874e8399757ba5f362"
+    },
+    {
+      "path": "compiler/builds.json",
+      "sha256": "139fe503582b319d65c296da7e305a08bcd9bbeb3f439885e9e963439d31ba5d"
+    },
+    {
+      "path": "compiler/fat.runtime.json",
+      "sha256": "cd37b97eeb21d194314d36bd17843ee4f5441bf378a1d3fdef1f9ea5054018b5"
+    },
+    {
+      "path": "compiler/mimalloc.runtime.json",
+      "sha256": "9763f0bbf8e7bf2a71c267e048d96d37c3fab60260d5bb8f5660e71f98107399"
+    },
+    {
+      "path": "compiler/pgo-generate.runtime.json",
+      "sha256": "bca4c2aae81a48d0cde07e054c6b102bb4c879519016cec67550add32e00f2c4"
+    },
+    {
+      "path": "compiler/pgo-use.runtime.json",
+      "sha256": "2ec635971151aefdb5bbe6b2271de412c7d51f75ab5898eb09015ae499a861e4"
+    },
+    {
+      "path": "compiler/release.runtime.json",
+      "sha256": "2d2f411a4ba4150f6e1e8fbc2685003088996582e2561a8d236e0703db55b879"
+    },
+    {
+      "path": "compiler/single.runtime.json",
+      "sha256": "0a6e752a8ab9fbc9b5b2545f962fe3b802a87751a8a6b8faaf751045bf10c91d"
+    },
+    {
+      "path": "compiler/thin.runtime.json",
+      "sha256": "49e5a3c964bac124442c15d60bdb6da82fa65fbd7fd0dc74fcb56eae1bd60987"
+    },
+    {
+      "path": "native/engineering-baseline-01/run-1.json",
+      "sha256": "95c794823664cfc30fbe647cc9ac88f4055f5b258fbc32f7319d597a45df7f79"
+    },
+    {
+      "path": "native/engineering-baseline-01/run-1.system.json",
+      "sha256": "af65dec35cf06115a5e76059e6ad260aac3ec5e97d837a4b7487c32dda89aa0b"
+    },
+    {
+      "path": "native/engineering-baseline-01/run-2.json",
+      "sha256": "ea464d6ea24fe7394464b7668298bd060eccb4c83eb6ab35882d265bdfe7a92d"
+    },
+    {
+      "path": "native/engineering-baseline-01/run-2.system.json",
+      "sha256": "09da1de0b9422e84017acf52b97f1183dd25b2a47a2e2a65a5b2237699070234"
+    },
+    {
+      "path": "native/engineering-baseline-01/run-3.json",
+      "sha256": "631a00769deb5c9a5e6c2b023fc098dc9aabe1482d28d42a442355207fc66d76"
+    },
+    {
+      "path": "native/engineering-baseline-01/run-3.system.json",
+      "sha256": "419c6885f783b9163edda566f26b242fe2262c85637afde369300e53ca6a8ef0"
+    },
+    {
+      "path": "native/engineering-native-01/run-1.json",
+      "sha256": "1cfadc3b80b45bef7b26557e82cba3ad6087c9f77f22b0d1ff6117280a3028d7"
+    },
+    {
+      "path": "native/engineering-native-01/run-1.system.json",
+      "sha256": "89647ed6db11add38c3f0212156cb5f856f688b9e617c3a749c8d634e51e85a2"
+    },
+    {
+      "path": "native/engineering-native-01/run-2.json",
+      "sha256": "236e3a669e01cc28ffb9f1081d64a3b19b00923cced0793ea495d9964618a151"
+    },
+    {
+      "path": "native/engineering-native-01/run-2.system.json",
+      "sha256": "0a954e9ab68d9a43e8725c55e4f42f9ae9258076b74f1356a2d2639b239a428e"
+    },
+    {
+      "path": "native/engineering-native-01/run-3.json",
+      "sha256": "32a38edcdaea5e3a5f62e048e763827611e1988687ce32c815203faf02e97782"
+    },
+    {
+      "path": "native/engineering-native-01/run-3.system.json",
+      "sha256": "88cc632b59b056683197a81463a73894178911db35b01f5a4c8d8bb8629cc640"
+    },
+    {
+      "path": "native/engineering-child-01/run-1.json",
+      "sha256": "2b5fe0708f25a7731649a030f57faef46a58147521f759e4fe1202c6a83b4adf"
+    },
+    {
+      "path": "native/engineering-child-01/run-1.system.json",
+      "sha256": "2a45c27d8488bf249e7186c2f3da1b694d4e877cc02dcc165994be813fddf481"
+    },
+    {
+      "path": "native/phase-css-1m-top/run-1.json",
+      "sha256": "ea354df11a5ab572d01aaf90cda3502770cd90186f7a02da8d48a63bc0658601"
+    },
+    {
+      "path": "native/phase-css-1m-top/run-1.system.json",
+      "sha256": "fa259c46675b2e1e7b8ebf4ea9fde54bfda9c2cc26295826727f399df27f3e02"
+    },
+    {
+      "path": "native/phase-css-1m-wrap/run-1.json",
+      "sha256": "d2f113dfc7d1d64b6f189d11e1c371f060efdd9309dd3e3bace3e58630def8c2"
+    },
+    {
+      "path": "native/phase-css-1m-wrap/run-1.system.json",
+      "sha256": "359a2bbd18d03b4b86f155c373f37163bcd37fb1cc175a8e7defb7d7fc5d296b"
+    },
+    {
+      "path": "native/phase-css-1m-paragraphs/run-1.json",
+      "sha256": "d06c0b4231d1edae1819cbc16405af2c24410f694e70fa07c6d18dabcfdc552b"
+    },
+    {
+      "path": "native/phase-css-1m-paragraphs/run-1.system.json",
+      "sha256": "91d09427532e83730dd252565c24624503abeadb7e16c4d873bc1e3e2662913d"
+    },
+    {
+      "path": "native/phase-css-1m-gutter/run-1.json",
+      "sha256": "64d3a3fcae76b905515f72bb63b0bb6f26c2af289c7455b99b49155fbd07a85f"
+    },
+    {
+      "path": "native/phase-css-1m-gutter/run-1.system.json",
+      "sha256": "4547a277a3b0b226e7b6653ad7ad8cf8acea8d457eb1a883cae04c22227c23cc"
+    },
+    {
+      "path": "native/engineering-native-window-probe/run-1.json",
+      "sha256": "b0ec1e3138db8d5c0fb960108ab66697cf14fe43951232e42a30e8f5f85ad302"
+    },
+    {
+      "path": "native/engineering-native-window-probe/run-1.system.json",
+      "sha256": "ee06f575d7e86f2dc825ff7c8477c33231d4323c6f0a944e871b86be0c1f6e1a"
+    },
+    {
+      "path": "native/engineering-final-child/run-1.json",
+      "sha256": "b9963ab7395ae5385cbeff39a4eef9ab7789cff11328e20a8f9d40fb2f5f311a"
+    },
+    {
+      "path": "native/engineering-final-child/run-1.system.json",
+      "sha256": "3c357ae528de4fdb5c65269a27217ffac83c68c8620d6c322d87aad35f23ad4b"
+    },
+    {
+      "path": "idle/Code.json",
+      "sha256": "1ee7a77adef060bf4dcd06e83456c6b85f660b8a9f67621791ac311c685608d8"
+    },
+    {
+      "path": "idle/Design.json",
+      "sha256": "4668e0f7e55c17756a09ba3ea861bb10b29bd88d8281262af75897e49d79287d"
+    },
+    {
+      "path": "idle/Live.json",
+      "sha256": "62be685b166d06f1b69919eccd729bbf363402824ecd021ddc03caaa5604412b"
+    },
+    {
+      "path": "idle/Split.json",
+      "sha256": "2b149be8260991e4ceb895c05200cf42924f51d0a0a6f59faef8a8c5feeb82af"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-10240/run-1.json",
+      "sha256": "c575ef33b339603567c1df8f8626b68d5ab6e156bf019ac8346c539bed2a0a0c"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-10240/run-1.system.json",
+      "sha256": "f096bdc0c50330e9e49fbaa911c17cd985dd717795d190372eb45d4e8cd54b4e"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-102400/run-1.json",
+      "sha256": "179b32e066ba54e4f97c2df7228c8e53e236f464a838db8872247c11f6bff187"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-102400/run-1.system.json",
+      "sha256": "e2b5d376634c459e973efd44e9ea3680d77a1d3b7f4a3bb616907a1736129804"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-1048576/run-1.json",
+      "sha256": "017b9ad5156cdcc9a3e6eea6174218d92a418783ce38aad8805fd7786bef22c6"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-1048576/run-1.system.json",
+      "sha256": "bf956d6266c9c542032bee934a1247b886fc4356335952529c50f84c466d4a7a"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-16777216/run-1.json",
+      "sha256": "fd1859292139dcb7874e2b4ef3c6b297c2cf2fe4f4d8b9d789b97a34c7eebf94"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-16777216/run-1.system.json",
+      "sha256": "da059195e6d5dcdea2553843a7808e7d6b714fc8ac2979cc66a016bdaf583bb9"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-5242880/run-1.json",
+      "sha256": "f1d9b670c6dace8899239701ebdeb015e23b1bce791dee560b18d806e69edefe"
+    },
+    {
+      "path": "native/engineering-corpus-final-css-5242880/run-1.system.json",
+      "sha256": "b674f0c3ab5142022653048081ce284abf4a86ce152624eec046ead3860909b1"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-10240/run-1.json",
+      "sha256": "e0f47130c3e650b2b37b1897ff2e750b410404f8cb817c8bf7a45f9bdde0527c"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-10240/run-1.system.json",
+      "sha256": "4ac71fc23784e2d711a1808f34a6cc65407d9baca5217d1e7ae63b592bed751f"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-102400/run-1.json",
+      "sha256": "f4b744afda37e71d418af3a9e6da6988682e98c0ea556c34e4134b8688fe2645"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-102400/run-1.system.json",
+      "sha256": "34f3427c5ea70634f59d2cfa416f64a35eb23bbde17badd63d9f7343a289b10a"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-1048576/run-1.json",
+      "sha256": "93c25fc90a790806593c10d2841f64f98ca210b69fa483ad50d8c83979be46de"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-1048576/run-1.system.json",
+      "sha256": "166eed8b7235c044f29db9edfdcfb2437e8c4c0694b429bf7c4c211f3da8f638"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-16777216/run-1.failure.json",
+      "sha256": "e4812afc582867fe4ca463789c92c41aa196fba0b97895655d4f0b230ce34131"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-5242880/run-1.json",
+      "sha256": "93a382322073b10ff65dd38b3eb7b75b7071a8ae92fb80fdebbdfdee5696c72d"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-5242880/run-1.system.json",
+      "sha256": "dbbabdfe5133d9891225a248e881014f58b4b9c8a9880ae68adf5c7da86d4ace"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-10240/run-1.json",
+      "sha256": "2933de254266d159740d191a74c9721c66147a494dbe5b709be3030094f78ee3"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-10240/run-1.system.json",
+      "sha256": "0e8e0d4722abb8898fcd5ee6602111d6afa1c250e8b4aae4239101f283f91c15"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-102400/run-1.json",
+      "sha256": "9b4632dffd08b1dacb1d6f6d84e5b439c6c3e824e0fc5cd840e1a973f871a1ec"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-102400/run-1.system.json",
+      "sha256": "6b25494e7d2b5f3f063295c6be8ae5e692a6520b437b03319ec22f5d4fb6b4ff"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-1048576/run-1.json",
+      "sha256": "668e367f6f6d7635c06f8ff7a64f60e32ef9c8f65d116c234aad7a8d506f1344"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-1048576/run-1.system.json",
+      "sha256": "7ed038033066d9b24bfad6dc84b7c89116a3fbe73ddf454b430a4d35f85d3076"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-16777216/run-1.json",
+      "sha256": "6e025f1edb00f108aa7347453065a2a3f8d598b6d5f78031801b8bb07d48427a"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-16777216/run-1.system.json",
+      "sha256": "d29902720b7a7adf5a9dc639f55cb13bffccf19c6ff49710cef1d0d0e5ab69bc"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-5242880/run-1.json",
+      "sha256": "808980dac13d16767a21bce9f67e64d1e10eae5e2faccc19b7444700aa6c291d"
+    },
+    {
+      "path": "native/engineering-corpus-final-js-5242880/run-1.system.json",
+      "sha256": "050adca657a9010a1ab00f3a45c8be6a1f74835b7e59a08aff8f9b1a4b358213"
+    },
+    {
+      "path": "native/engineering-retained-css-10240/run-1.json",
+      "sha256": "7f25207db4ff76276a69ee7136345395bbf64b1f8eb8387a1954cb5aea08dac6"
+    },
+    {
+      "path": "native/engineering-retained-css-10240/run-1.system.json",
+      "sha256": "41d63331b46317854c6b5a59f4c63346abf019166c4514c18671a8df0cb02e90"
+    },
+    {
+      "path": "native/engineering-retained-css-102400/run-1.json",
+      "sha256": "bcffd72a5f6a8b9f2b6ff052f3a4460f9b5234dacd0a37a9498221563e74ebbc"
+    },
+    {
+      "path": "native/engineering-retained-css-102400/run-1.system.json",
+      "sha256": "90459356fbd80588479ec270ffc8e6df8415b5d5dcaaad39f171727441997c94"
+    },
+    {
+      "path": "native/engineering-retained-css-1048576/run-1.json",
+      "sha256": "e61a5781fc11456839309fab2079b067d70ba87cd4e6c0df8c945a4959838ee7"
+    },
+    {
+      "path": "native/engineering-retained-css-1048576/run-1.system.json",
+      "sha256": "ed20a2c7bb7a2c130bc5bbdb10c0736173f39e1bd4edbc9847afbc0358c7b27a"
+    },
+    {
+      "path": "native/engineering-retained-css-16777216/run-1.json",
+      "sha256": "1e806a9926bd40e2fde70dbe2d852be15f90b76fb277ce35561be20670b3e603"
+    },
+    {
+      "path": "native/engineering-retained-css-16777216/run-1.system.json",
+      "sha256": "7094df0ff89655bc37d8c41c166129e59d59771050e24cf6b8500833ab2eebe1"
+    },
+    {
+      "path": "native/engineering-retained-css-5242880/run-1.json",
+      "sha256": "059f9b10ea8ba90f2ca84ed13d4d1269dba380ab9d6ad70ec7d954fbd24371fc"
+    },
+    {
+      "path": "native/engineering-retained-css-5242880/run-1.system.json",
+      "sha256": "98fb6fce958110264be60567ae8ced6c5c9a723d098e9995858c5546c987011a"
+    },
+    {
+      "path": "native/engineering-retained-html-10240/run-1.json",
+      "sha256": "b4ad9aac0a7218c8cdb9af2e1620601cf5d0148b005ecd22d730cb32aff5f172"
+    },
+    {
+      "path": "native/engineering-retained-html-10240/run-1.system.json",
+      "sha256": "ca3af5cb1fd8dfd4380b19a0451de87ef6904c53a117d49c3f7fd8abf179d497"
+    },
+    {
+      "path": "native/engineering-retained-html-102400/run-1.json",
+      "sha256": "4e9cb55707380061620ac11cdbfd9f6f2d08ae83b9a160daa6f34d8ba8b62597"
+    },
+    {
+      "path": "native/engineering-retained-html-102400/run-1.system.json",
+      "sha256": "9e72ee1dedb3a190652ee066defb11e07efd038c05c791a487d9b0af744903aa"
+    },
+    {
+      "path": "native/engineering-retained-html-1048576/run-1.json",
+      "sha256": "69ebb8b97931a8ade9139fc2ce86c9cc0247a9ddf36393d268e8437443c7d9d3"
+    },
+    {
+      "path": "native/engineering-retained-html-1048576/run-1.system.json",
+      "sha256": "d1624c1f0e429873898513cea7d68ed8c9986c4bc062bc6a820db6f0920b4bb5"
+    },
+    {
+      "path": "native/engineering-retained-html-16777216/run-1.failure.json",
+      "sha256": "1fba5c2ba1b47c361c78b88aa4f1d5d60a9d6dabb3b9c5178f09fe195138242b"
+    },
+    {
+      "path": "native/engineering-retained-html-5242880/run-1.json",
+      "sha256": "2b4bd9c72b16ebc23d62535f23b2b5bb64d2772340daf6a1ea398a2603d4c692"
+    },
+    {
+      "path": "native/engineering-retained-html-5242880/run-1.system.json",
+      "sha256": "303eedaca7485c079d7a26c8c7cb1ba432e47f1763ccd6147421ef6e662f17d7"
+    },
+    {
+      "path": "native/engineering-retained-js-10240/run-1.json",
+      "sha256": "279899c862a176cc61bd3a340e77170d796a7ffa768f0cd6f916dd49e8ffa564"
+    },
+    {
+      "path": "native/engineering-retained-js-10240/run-1.system.json",
+      "sha256": "8ebaf349e45ac39e1d9bcef4aaf0573b09dd58afab0ebf072d6661a33745d7b5"
+    },
+    {
+      "path": "native/engineering-retained-js-102400/run-1.json",
+      "sha256": "dfd0ea2e783fdb8b4eea7a8d40fc5a383db1320b31fc72e2e9f16fdd5f6a8ee3"
+    },
+    {
+      "path": "native/engineering-retained-js-102400/run-1.system.json",
+      "sha256": "2eeb8856ba09f15ed4b337489ce05bc1247b1ab3b0ff08803f064ca79cec6c2f"
+    },
+    {
+      "path": "native/engineering-retained-js-1048576/run-1.json",
+      "sha256": "b7ca5ed92dc7fc4e9d2f7fc4bf997882383e5874d0a689cfa12fcbba4a9f49d3"
+    },
+    {
+      "path": "native/engineering-retained-js-1048576/run-1.system.json",
+      "sha256": "9082f3c312446d8c1990137a3c4dc800c9ed461ae46964e63e34634606db856a"
+    },
+    {
+      "path": "native/engineering-retained-js-16777216/run-1.json",
+      "sha256": "e8316f8e09f77f74b137751283faaa752493ea5e906e67d14f6d86f59994db7d"
+    },
+    {
+      "path": "native/engineering-retained-js-16777216/run-1.system.json",
+      "sha256": "4bc3aa2533412e6610857b43b5d603ca857e4d9a32821eef6fa412a9141d6ee8"
+    },
+    {
+      "path": "native/engineering-retained-js-5242880/run-1.json",
+      "sha256": "daf3ba9d856f11485248c81dd183dfbe087fc909e837fc0b61145ba6f94b0827"
+    },
+    {
+      "path": "native/engineering-retained-js-5242880/run-1.system.json",
+      "sha256": "caeedb510cfbedfa3771a4c271eb6d364226640051e176b26144c2c915d803ed"
+    },
+    {
+      "path": "native/engineering-release-css-10240/run-1.json",
+      "sha256": "2141ba623def9dc8660990eafe02341339ae143bde6befbacc050e94441d5bac"
+    },
+    {
+      "path": "native/engineering-release-css-10240/run-1.system.json",
+      "sha256": "2f29b919d03ab4b7bc21b550aabfd17f8af342489e3bf70d601acc31e82c6017"
+    },
+    {
+      "path": "native/engineering-release-css-102400/run-1.json",
+      "sha256": "28daaf810c772770cbcf4f112ff7f10596d57846197f2d9a95a47f1e4caf8576"
+    },
+    {
+      "path": "native/engineering-release-css-102400/run-1.system.json",
+      "sha256": "2617c92b9f7fc32f58bec7e793569ebf431e1f01bda5af73e409ef23530bd2b9"
+    },
+    {
+      "path": "native/engineering-release-css-1048576/run-1.json",
+      "sha256": "81f489703668ac0a238d43454a6173c838d1022b9164b0dee08a2346613facf8"
+    },
+    {
+      "path": "native/engineering-release-css-1048576/run-1.system.json",
+      "sha256": "23b1ae20d9829f3a6aa43b78c3ff9eafe9bc2f91ab30c9cc7aea0a668638676f"
+    },
+    {
+      "path": "native/engineering-release-css-16777216/run-1.json",
+      "sha256": "6e734c5e2c5520fd65a47ebef85524f030b00c100919b8f54b82440ed401332f"
+    },
+    {
+      "path": "native/engineering-release-css-16777216/run-1.system.json",
+      "sha256": "2d4aac0f7a29e56a7c51ed255d6e4d4f2b9c128bb9493bd76799cc78ff3ca67d"
+    },
+    {
+      "path": "native/engineering-release-css-5242880/run-1.json",
+      "sha256": "1a19422f7c293b063b8f0c6cd1def9cad6b5007f8fe6e2b5861cbc3f61d4ba94"
+    },
+    {
+      "path": "native/engineering-release-css-5242880/run-1.system.json",
+      "sha256": "f9aff69d689ddbfa98d3e51139f67b63d3b922f5635b2e893f248bf1d327e907"
+    },
+    {
+      "path": "native/engineering-release-elements-1000/run-1.json",
+      "sha256": "39197d56feeed3da5f2491bf24dd361b48aa84f548b8aad5022f6cd0741a3d63"
+    },
+    {
+      "path": "native/engineering-release-elements-1000/run-1.system.json",
+      "sha256": "57897d6838c1a02f9d847e837a941346f670d6307650fdf7d0b680e6d4749f7b"
+    },
+    {
+      "path": "native/engineering-release-elements-10000/run-1.json",
+      "sha256": "b7d39b8caa77c925aec7109b29ebc3b30e52a8e4128cf236b954a2f79984dd5d"
+    },
+    {
+      "path": "native/engineering-release-elements-10000/run-1.system.json",
+      "sha256": "d45e3c8fe71f540ef4f17649c525656a1718005f88ca5678ce791d95c3475756"
+    },
+    {
+      "path": "native/engineering-release-elements-50000/run-1.json",
+      "sha256": "a42cb4473f5ccb4bfd329a399d1ecf902ece2e27ef4c3836c2b9a97f88c8a1c8"
+    },
+    {
+      "path": "native/engineering-release-elements-50000/run-1.system.json",
+      "sha256": "b7b269840e0196c9a19eb1359083510f0e6e6a7e8caf37233cffb52de2971101"
+    },
+    {
+      "path": "native/engineering-release-html-10240/run-1.json",
+      "sha256": "8cf3b836ae16da2af3e0adf910ca3213d505257adec7b924019e816ef005ae3a"
+    },
+    {
+      "path": "native/engineering-release-html-10240/run-1.system.json",
+      "sha256": "9c396a7b42d5b4ea0a10fd34fffe7ac3dbf16d45c9eeedebc3373fdf5b12aebc"
+    },
+    {
+      "path": "native/engineering-release-html-102400/run-1.json",
+      "sha256": "28abe8c4c76a729b2b95707ac3bf3d94f6ed6adbddc4c683eaf065ad11bbd017"
+    },
+    {
+      "path": "native/engineering-release-html-102400/run-1.system.json",
+      "sha256": "84533724a140e2d5b6bdf01ce4a162ade3f7d17c9ee21162ebf5c508787053a7"
+    },
+    {
+      "path": "native/engineering-release-html-1048576/run-1.json",
+      "sha256": "aed11655b0d7e38d81de0c197ccb9baf04dc3708182a3bf04292e0dd2379c066"
+    },
+    {
+      "path": "native/engineering-release-html-1048576/run-1.system.json",
+      "sha256": "d488def25d4daf38dc1af69f66c4a9ccb161a87fed6b4185f925f8bdec1ae3ab"
+    },
+    {
+      "path": "native/engineering-release-html-16777216/run-1.json",
+      "sha256": "4ef8ad091992107f848bb4fa12c0d7103a530586e4af29a1e6f190d3a3fb60d7"
+    },
+    {
+      "path": "native/engineering-release-html-16777216/run-1.system.json",
+      "sha256": "bd583fab5e66d014c1907644d14bcfa873bec6066b9504b3d4e314d4131993aa"
+    },
+    {
+      "path": "native/engineering-release-html-5242880/run-1.json",
+      "sha256": "a2e2446edc8ad1672bb4fc24abab20dcd645656e035ce74ae5ff7baaca6b2e63"
+    },
+    {
+      "path": "native/engineering-release-html-5242880/run-1.system.json",
+      "sha256": "b1789e6e6e90e6a7c35e95cf8f7721056b50dbfd280c2e205a2b38c0b227af38"
+    },
+    {
+      "path": "native/engineering-release-image-heavy/run-1.json",
+      "sha256": "6386bf45b2d844f3dce0dac8766e7ad9c1640ff1085145eda37215d3fd6d3945"
+    },
+    {
+      "path": "native/engineering-release-image-heavy/run-1.system.json",
+      "sha256": "1b3ca00ec16e8a4e3444693d70a2431c82d8bc94e2ee85eb70c761a0dc3d3d12"
+    },
+    {
+      "path": "native/engineering-release-js-10240/run-1.json",
+      "sha256": "0b00b44e97f6736e224e0ceb2553f9f750b1de5c2c9a83b297365c59586e4536"
+    },
+    {
+      "path": "native/engineering-release-js-10240/run-1.system.json",
+      "sha256": "2526383e2f69de8650d087673408fc656a13d82b01b37af78760526680edf5ae"
+    },
+    {
+      "path": "native/engineering-release-js-102400/run-1.json",
+      "sha256": "7c070c0f1a9e97bdf990dac8eb938aca95e076a688a3bcdeea2c090d8071a7a5"
+    },
+    {
+      "path": "native/engineering-release-js-102400/run-1.system.json",
+      "sha256": "a40beafe75420f9e7821a19a47fca1f2c5c44baa3560bce98b4cc3415784d658"
+    },
+    {
+      "path": "native/engineering-release-js-1048576/run-1.json",
+      "sha256": "8edc9663b595e901e0579acd9a68f93462fd22bce735b486aa23761b2b58d0d2"
+    },
+    {
+      "path": "native/engineering-release-js-1048576/run-1.system.json",
+      "sha256": "bcb8168b1fb07ab9c1af1d9624ef4d15ff56b55049f980ec0e5304f6edc79c36"
+    },
+    {
+      "path": "native/engineering-release-js-16777216/run-1.json",
+      "sha256": "8b72d76522407475b45c98280b8c79373d8c21c3854280e9d649be02d3b2ac5b"
+    },
+    {
+      "path": "native/engineering-release-js-16777216/run-1.system.json",
+      "sha256": "7aa616f27e52bd6a20643222248e6c830f37a00df77db710777de9ba3b346453"
+    },
+    {
+      "path": "native/engineering-release-js-5242880/run-1.json",
+      "sha256": "c4e4f1882c7c3bb47007264732de778b21d96dc28be7985d7572434f61f401a1"
+    },
+    {
+      "path": "native/engineering-release-js-5242880/run-1.system.json",
+      "sha256": "23ca9f96c1269b62fe771275ae7367a99b3a7eaa78751d2a23e606e3cf6b4f0c"
+    },
+    {
+      "path": "native/engineering-release-script-heavy/run-1.json",
+      "sha256": "b6b8d3f4524817c7e38f6cbbe5eb62b8415c7def8e163ac70d5ee9cc042a3b8d"
+    },
+    {
+      "path": "native/engineering-release-script-heavy/run-1.system.json",
+      "sha256": "a026763685c40ceee3e90d73a52cf103de38314c786605c89da6ac9974b568a8"
+    },
+    {
+      "path": "native/engineering-lazy-css-10240/run-1.json",
+      "sha256": "cc0cf5ef630f588976100d3b872859f3ad1d2647eeb77f17aed47a7e3533e10a"
+    },
+    {
+      "path": "native/engineering-lazy-css-10240/run-1.system.json",
+      "sha256": "f4d9736dafacfba91a8cc6af0051b2dff1e8f49fb27cece9bc59514dcae93cae"
+    },
+    {
+      "path": "native/engineering-lazy-css-102400/run-1.json",
+      "sha256": "047e2e57eff2db2eb203ddfa5eb8f73ed72fb7b37414c4d5971a0917838c97db"
+    },
+    {
+      "path": "native/engineering-lazy-css-102400/run-1.system.json",
+      "sha256": "c11c98b7f7abb21620b40a0efc722e6c3fb652cd17ffe068ca6d9eb005f201cb"
+    },
+    {
+      "path": "native/engineering-lazy-css-1048576/run-1.json",
+      "sha256": "5491465009ec3c148cbec15515d6919af63e98a7817a2674ef19dd9178d92fce"
+    },
+    {
+      "path": "native/engineering-lazy-css-1048576/run-1.system.json",
+      "sha256": "4f7f5d64c5300baab3c10280022f060926845a747c559601cd0532edd3f807f3"
+    },
+    {
+      "path": "native/engineering-lazy-html-10240/run-1.json",
+      "sha256": "58c96b784454b6b978d202613c4ac2be8b1901e029576d1f330119ebe115e4ea"
+    },
+    {
+      "path": "native/engineering-lazy-html-10240/run-1.system.json",
+      "sha256": "4d43e9bf62b08a0a7945f2a00fab7e57772bafefd6609d271f63c36ecd1a7d8d"
+    },
+    {
+      "path": "native/engineering-lazy-html-102400/run-1.json",
+      "sha256": "9389166fcf7f71a34409a29ddcdeb6cc29f8b2a933c66b9951901eda344539bd"
+    },
+    {
+      "path": "native/engineering-lazy-html-102400/run-1.system.json",
+      "sha256": "59b2124af354d5fd284c07dfd5c32563dafb3e0200940631c8f6e2e1f2edd97d"
+    },
+    {
+      "path": "native/engineering-lazy-html-1048576/run-1.failure.json",
+      "sha256": "ca0e9db613a00a6aaaeb3112b3c04c9f215d80dd33d0344fba624e80fa5be520"
+    },
+    {
+      "path": "native/engineering-lazy-isolated-css-10240/run-1.failure.json",
+      "sha256": "163a1d5e5e52d6bbc173e2db082c28628ad3b27f2a45935ab145ca6a7d1270bc"
+    },
+    {
+      "path": "native/engineering-lazy-js-10240/run-1.json",
+      "sha256": "cf81d52943ddb4d21ce6237929763eaef6fa7bb072a973fe27262de52422060f"
+    },
+    {
+      "path": "native/engineering-lazy-js-10240/run-1.system.json",
+      "sha256": "b8c90e6a8f8adabe771f0394e74d762b0cb4735f0854a03315cf02928572eb01"
+    },
+    {
+      "path": "native/engineering-lazy-js-102400/run-1.json",
+      "sha256": "8ce22705025463c0d933987c4b042e0ede62319c9a7bd19194e08ebeafdd2a49"
+    },
+    {
+      "path": "native/engineering-lazy-js-102400/run-1.system.json",
+      "sha256": "613ae975c5cba0aae5bbf0b32025c554b07cfdb79fffaa0a541aa7ae1641d5f1"
+    },
+    {
+      "path": "native/engineering-lazy-js-1048576/run-1.json",
+      "sha256": "7f58395796c279d35e71f5878b7342a4b7ccd2ac8f99b77f9fc93f6cf45aebad"
+    },
+    {
+      "path": "native/engineering-lazy-js-1048576/run-1.system.json",
+      "sha256": "97d48a046e6b8ab95eabc2c8460a29607fab09db6461b6e57ea326a8731daacb"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-10240/run-1.json",
+      "sha256": "d2bd65e88696670f2fa588d059ff800e6346f8f103c8694359ec219c9270cacc"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-10240/run-1.system.json",
+      "sha256": "38c74499bbc6be1fb9686a21fc11546fc0379f26f803a214ec4fc01495e5b237"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-102400/run-1.json",
+      "sha256": "9bc1d1de0c43ddaedd3cba96be0f8284f61f9479041a3c452ffd5f9c35205b62"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-102400/run-1.system.json",
+      "sha256": "b8f3f1e3c21d29a985dcc98687c8d88e9e74593f9d515323053901c10eed040f"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-1048576/run-1.json",
+      "sha256": "0afb4e9bb16abe7e66494b1917f0153fa85ea84dfa7395632e091889f0830c49"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-1048576/run-1.system.json",
+      "sha256": "9a68416e1585c421ca77b460567a7b991276cf1f516a6dda2f8e37c01de39689"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-16777216/run-1.json",
+      "sha256": "340773b7e6cf88bbb792d00c0d4e08b42da63798ca5c7197340d76201ae87a5f"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-16777216/run-1.system.json",
+      "sha256": "ce9c08b51933028721c9d53973841f7320405d0c641f0e9ae9923d0f6279843a"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-5242880/run-1.json",
+      "sha256": "8be50546a865a644ea2541aff70cb58676829b980089ff7944ffe6c05f63cf90"
+    },
+    {
+      "path": "native/engineering-lazy-native-css-5242880/run-1.system.json",
+      "sha256": "48f79943802305ea8c77330c55a3beab4daf6696ebd4712558a3f94ad42a6506"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-1000/run-1.failure.json",
+      "sha256": "46687486ddd44c0f21dd7dee9e226a30723b2a35da6ada6a34239b1e7c843d61"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-1000-retry1/run-1.failure.json",
+      "sha256": "f3e5f4bafa415fd44ed0ee16a55958304372538e833cc26c249bcf2050a01a18"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-1000-retry2/run-1.json",
+      "sha256": "6466858dfbfc4be27a8d834ae34c2108fa91a13d981d2408c03ff05a9be02715"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-1000-retry2/run-1.system.json",
+      "sha256": "a68762ae05bd23ac38a57b9e82cbd646e5f38ba3b12c775a34778594a805ebe9"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-10000-retry1/run-1.json",
+      "sha256": "b1b5c4d9d4c3bc5708aef5881df4171780f5dc41d16eb89500c2fbb83f9a83d2"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-10000-retry1/run-1.system.json",
+      "sha256": "c4e888bea9eced2c0fbcfa54d8d1c53ddc138365861e99229e22f31eafbda97e"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-50000-retry1/run-1.json",
+      "sha256": "7692da55c9a55548aa515239ef15247caec98699ba608db14e902326e3ffd6d2"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-50000-retry1/run-1.system.json",
+      "sha256": "aa875c38769cb216f48efe4c81ccfa332e0079209099e66431cb4302412269c9"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-10240/run-1.json",
+      "sha256": "47c786cd63b4bace1a0fb36c6950a6089dfe896a0b642c84818a5962bd3a1fea"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-10240/run-1.system.json",
+      "sha256": "231bbb3feeeeab09d88b6cc25869bd21547f16f1dc98536567b459df9d629c1e"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-102400/run-1.json",
+      "sha256": "23d22bd5443a1323fb063553caedb6be26a82986cd7bbe8a031e1e1253e5d6e0"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-102400/run-1.system.json",
+      "sha256": "c0d2974e54deaeaf426fad4eb2266c040a85ff2ccae239940aed47d4606a1314"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-1048576/run-1.json",
+      "sha256": "d8c44d1bf1e1126d97605994b5ca85083504057e03ec95ee8102dc46cd06aef5"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-1048576/run-1.system.json",
+      "sha256": "ca633f13bc123ac72413af898bdb9c44f79377751d39291f5028732de0fc1d5d"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-16777216/run-1.json",
+      "sha256": "453d40afbc0b902838a36ed074802091328ca05ce17d9441001c14c3ba73e201"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-16777216/run-1.system.json",
+      "sha256": "41030b633902cbc05beec134a83c2e464eafbffb562527eab90ce9bd524cba05"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-5242880/run-1.json",
+      "sha256": "2d33d8a56a2b816f7773fab0cc024c10b5d3d7cfb08774f1156fd912be30a478"
+    },
+    {
+      "path": "native/engineering-lazy-native-html-5242880/run-1.system.json",
+      "sha256": "a93f4466917e22a8ec63a48d4543f3700c0dd7a4af97f3c0e1ebc328133b3b0f"
+    },
+    {
+      "path": "native/engineering-lazy-native-image-heavy-retry1/run-1.json",
+      "sha256": "594eb4d9d090e85632d989dfd0cb3c96a1e0aa935a2a21501d0ed525029ae745"
+    },
+    {
+      "path": "native/engineering-lazy-native-image-heavy-retry1/run-1.system.json",
+      "sha256": "3350dc5f22ed8ce59f989db0bcd4b672c804fe8f9b8059c86ad59f8beacedf15"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-10240/run-1.json",
+      "sha256": "40f53836c40c56bbf5ad9d1d33b2d882ba3f2237ece6d3efc426c90ee6c27b34"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-10240/run-1.system.json",
+      "sha256": "e17ca43de5bf76f1bdce3313f16825ce2b8e6a5f16be13a4518bbb405ff222fc"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-102400/run-1.json",
+      "sha256": "68f935238d28761473e4a6ef1ae91b8991c906f57741ea0227ee3c79fa8ee73c"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-102400/run-1.system.json",
+      "sha256": "a16ece4b94bffefeb0bf07db14c0451f79b6ac2ecb77ba2315655d4a8cf97a3a"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-1048576/run-1.json",
+      "sha256": "043be1f712fd3bd24c03776fb011eb564324b12fbf41ffeab6adfe553311ee1f"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-1048576/run-1.system.json",
+      "sha256": "324ef74fead0dac8e96a78ec2caf70fc350282d34bdecd0b9e20d30ec24f4082"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-16777216/run-1.json",
+      "sha256": "efccc21be59ee9722cb7d03bd8705be56f4dc2b2e2b643fa99bb502c34bc50e7"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-16777216/run-1.system.json",
+      "sha256": "3812dbc13da7688652c7f9d960ad4c396fcb95b74307c4e6491e271df20a839c"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-5242880/run-1.json",
+      "sha256": "582776a7d4d02e6e6f0ff9b3efa0ddf9e8e46bc694cd81f1192bc909aec0a9f4"
+    },
+    {
+      "path": "native/engineering-lazy-native-js-5242880/run-1.system.json",
+      "sha256": "f577a5e85be20f1217c3bb7ae14e45811fc91a00742e4b8f8be6e5fa3f69c94e"
+    },
+    {
+      "path": "native/engineering-lazy-native-script-heavy-retry1/run-1.json",
+      "sha256": "231d5fce63f390e8ca94988d7482e33f84201ff07b61c024e54ced915500e3ba"
+    },
+    {
+      "path": "native/engineering-lazy-native-script-heavy-retry1/run-1.system.json",
+      "sha256": "51c97dd66c6d9e35aa4474a98c8ef48d1d484e1262e60764c698007bde390fbe"
+    },
+    {
+      "path": "idle/engineering-final-css-large/Code.json",
+      "sha256": "314bbf918db1ef6e8939ede4e957172e4b373117c52f710dffccfe60f34b2b1a"
+    },
+    {
+      "path": "idle/engineering-final-isolated-css/Code.json",
+      "sha256": "76953ea0f4dfacf7e531aaead032e57191104ff614774099d58df57fd5010d76"
+    },
+    {
+      "path": "idle/engineering-final-lazy-css/Code.json",
+      "sha256": "d813356c1bf8bd4b7974809674e0cfa534e9145d1d8b3ff0870e9aa552615d2f"
+    },
+    {
+      "path": "idle/engineering-final-native-code-retry1/Code.json",
+      "sha256": "4cd39b6ac54d7605bc7a165e7c251a1edf44b8b851dee3bef3573f734cf786c4"
+    },
+    {
+      "path": "idle/engineering-final-native-css-finish-retry1/Code.failure.json",
+      "sha256": "fe6d2efd8c2757d23824b68bc4703d821bc472c01dfd63fb015fa4cefcc20cb8"
+    },
+    {
+      "path": "idle/engineering-final-native-css-finish-retry2/Code.json",
+      "sha256": "90ebbc6bcc93a4b73c9cc786d29c807bcb9426e1b180f45942c4d564c7df1aee"
+    },
+    {
+      "path": "idle/engineering-final-native-design-retry1/Design.json",
+      "sha256": "c553925ac9aa38430a7807b89dcca447878b324acb76f0f3255fc6c01bb701b0"
+    },
+    {
+      "path": "idle/engineering-final-native-live-retry2/Live.json",
+      "sha256": "477faf23e5383b29e02b2e2815618c6824e861cc41b12ddf482a712d6904ffcb"
+    },
+    {
+      "path": "idle/engineering-final-native-split-retry2/Split.json",
+      "sha256": "2018a752db19cf6022d8bc22bfba09ef1d607f279de37cbf8af153c60286f7e2"
+    },
+    {
+      "path": "idle/engineering-final-site/Code.json",
+      "sha256": "c2490327e5204f0adc582bb9ded663e55220c152ee23171bba38bc07bc5d7d0c"
+    },
+    {
+      "path": "idle/engineering-final-site/Design.json",
+      "sha256": "cdc5d3e1bb2ea28c4c729333f800a935ec27b575ff7ae49b8594b8a7168dc4c0"
+    },
+    {
+      "path": "idle/engineering-final-site/Live.json",
+      "sha256": "302b4a5ea58332e477174c4bb52463f976994705b524ee1f1bf3a0a57cb4341d"
+    },
+    {
+      "path": "idle/engineering-final-site/Split.json",
+      "sha256": "f675858f97bfeeba952b5217e708efa9fb85eeea8ad7ddb7357c280942dcbbd5"
+    },
+    {
+      "path": "idle/engineering-final-systemclose-css/Code.json",
+      "sha256": "eba93d19d4d802c7d8036cf98725c3dbe1967f59bfd1728e75db7173f6b30f96"
+    },
+    {
+      "path": "idle/engineering-final-verified-css/Code.json",
+      "sha256": "73aa0e025d44b018bac008f10a4cc2c1a7aeaf32043f9364f7f73a2ee9e96e4b"
+    },
+    {
+      "path": "idle/engineering-final-visible-site/Code.json",
+      "sha256": "4beb628268813fb67f25e09948b986517a0ce4deec853fece49e5722d6d64fad"
+    },
+    {
+      "path": "idle/engineering-final-visible-site/Design.json",
+      "sha256": "a5098611638a52ec1ac0e2bf7a80a779fe4305c7da883c47ddbbb6621c6f2fa0"
+    },
+    {
+      "path": "idle/engineering-final-visible-site/Split.json",
+      "sha256": "98c3b30cff8846a7c3f5bb94bc05492556a3af9653492a02b8563a6718af84d5"
+    },
+    {
+      "path": "idle/engineering-final-visible2-css/Code.json",
+      "sha256": "80d9a7c0ee41c501181b650aac7f2a684fc99122ed350f04fa6314c0aa4cff4b"
+    },
+    {
+      "path": "idle/engineering-final-visible2-site/Code.json",
+      "sha256": "4cdedb5c6e3a4c49e9e08a63b3ee7892d2dcc6f9c20bdcae83ce80e44af4bccb"
+    },
+    {
+      "path": "idle/engineering-final-visible2-site/Design.json",
+      "sha256": "f4b81aa36716b1081dfe36c4796c6597ef5e361605ea6296c8812d943130bd26"
+    },
+    {
+      "path": "idle/engineering-final-visible2-site/Live.json",
+      "sha256": "f388b17262253d80c56b17444c2b84c1c60ad94cbc0a334e8f71166be444675f"
+    },
+    {
+      "path": "idle/engineering-final-visible2-site/Split.json",
+      "sha256": "b6b360285921e07a5e541ac2beea376eee192e881249c859173917ac602d2007"
+    },
+    {
+      "path": "idle/diagnostics/phase-idle-css.json",
+      "sha256": "2c86113ba60771c543f0424e90e9aaa745944f87cc30412a3df827af652ac860"
+    },
+    {
+      "path": "idle/diagnostics/Code.motion.json",
+      "sha256": "5c55270fb67fe5562cc66a194d771b387c2e025ccb17c53222a395891ea2c0bf"
+    },
+    {
+      "path": "idle/diagnostics/engineering-idlefix-css/Code.json",
+      "sha256": "427fde6bac7d50d4902f7f0b22d18bb6d2c868c1857dfd0e40bc17f26fef0cae"
+    },
+    {
+      "path": "idle/diagnostics/engineering-idle-gpu-css/Code.json",
+      "sha256": "2e0589063176e92725deda52d155fc77ce5b386a94a528ffbf7cd26c689ef496"
+    },
+    {
+      "path": "idle/diagnostics/engineering-idle-trace-css/Code.json",
+      "sha256": "8a8b3bf70374d2db687592f31261f07b999a6fa4a2d3d0bed13e04bd80fb5604"
+    },
+    {
+      "path": "idle/diagnostics/engineering-idle-phases-css/Code.json",
+      "sha256": "2ee94b19cd3e6e376732df2f5614b46cff56edb3836e893f3cdadd53d256c123"
+    },
+    {
+      "path": "native/engineering-corpus-final-html-16777216/run-1.stderr.json",
+      "sha256": "e7ab4271fd663707600df58c1ea617b2ce579430d47790600f6bc6a7b9b31789"
+    },
+    {
+      "path": "native/engineering-retained-html-16777216/run-1.stderr.json",
+      "sha256": "7ad3c5e8bb9ab362a525158ed075bd3d57fe5b3c6479fefe2e60b573f61438a5"
+    },
+    {
+      "path": "native/engineering-lazy-html-1048576/run-1.stderr.json",
+      "sha256": "5e0b66a699803c7224747808d89fa11df2763a81bd5f9a8727b14a7245c27c50"
+    },
+    {
+      "path": "native/engineering-lazy-isolated-css-10240/run-1.stderr.json",
+      "sha256": "3177bdfb56afa68d6c5d2f0106cf8d8f4f2dc780eac40e87dd379afb79098cc7"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-1000/run-1.stderr.json",
+      "sha256": "5e0b66a699803c7224747808d89fa11df2763a81bd5f9a8727b14a7245c27c50"
+    },
+    {
+      "path": "native/engineering-lazy-native-elements-1000-retry1/run-1.stderr.json",
+      "sha256": "e4c82a94733e22361cf89d39d05e1fb89db5626165dc9c7ab3d35b0008fb199f"
+    }
+  ],
+  "scope": "Raw samples retain individual run scope and instrumentation flags. Source fingerprints describe the final export, not retrospective source provenance for intermediate prototypes. The base commit is not a claim that the dirty implementation was published at that revision. Machine-specific path prefixes are redacted. No failed/partial run is substituted for a completed comparison."
+}
